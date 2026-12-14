@@ -1,0 +1,930 @@
+// WeBeep Sync — main window (Material 3, Slint `material` style).
+import { Button, CheckBox, ComboBox, LineEdit, ScrollView, SpinBox, Switch, Palette, ListView } from "std-widgets.slint";
+import { M3, Card, SectionTitle, Caption, IconButton, LinkButton, LinearProgress, Scrim, Dialog } from "theme.slint";
+
+export struct CourseItem {
+    id: string,
+    fullname: string,
+    name: string,
+    should-sync: bool,
+    accent: color,
+}
+
+export struct FileProgressItem {
+    name: string,
+    path: string,
+    detail: string,
+    progress: float,
+}
+
+export struct NotificationItem {
+    id: string,
+    title: string,
+    body: string,
+    date: string,
+    url: string,
+    read: bool,
+}
+
+export struct NewFileItem {
+    name: string,
+    path: string,
+    size: string,
+    updated: bool,
+}
+
+export struct NewFileGroup {
+    course: string,
+    files: [NewFileItem],
+}
+
+export struct SettingsModel {
+    theme: int,        // 0 system, 1 light, 2 dark
+    language: int,     // 0 Italiano, 1 English
+    open-at-login: bool,
+    keep-open: bool,
+    tray: bool,
+    notify-files: bool,
+    notify-messages: bool,
+    sync-new-courses: bool,
+    concurrent: int,
+}
+
+// Translations. Bindings call `tr`/`trn`, which read `rev`, so they re-evaluate when
+// Rust bumps `rev` after a language change.
+export global T {
+    in-out property <int> rev;
+    pure callback translate(string, int, int) -> string;
+    public pure function tr(key: string) -> string {
+        return T.translate(key, -1, T.rev);
+    }
+    public pure function trn(key: string, count: int) -> string {
+        return T.translate(key, count, T.rev);
+    }
+}
+
+export global State {
+    in-out property <bool> logged-in;
+    in-out property <string> username: "...";
+    in-out property <bool> connected: true;
+    in-out property <bool> syncing;
+    in-out property <string> elapsed: "...";
+    in-out property <string> download-path: "...";
+    in-out property <bool> autosync;
+    in-out property <int> autosync-index;
+    // 0: status message, 1: progress bars, 2: new files + "view files" button
+    in-out property <int> progress-kind;
+    in-out property <string> status-text;
+    in-out property <bool> status-error;
+    in-out property <float> total-progress;
+    in-out property <string> total-text;
+    in-out property <[FileProgressItem]> files;
+    in-out property <[NewFileGroup]> new-files;
+    in-out property <string> new-files-title;
+    in-out property <[CourseItem]> courses;
+    in-out property <[NotificationItem]> notifications;
+    in-out property <int> unread;
+    in-out property <SettingsModel> settings;
+    in-out property <bool> show-open-at-login: true;
+    in-out property <string> version;
+}
+
+export global Actions {
+    callback sync-or-stop();
+    callback login();
+    callback logout();
+    callback open-folder();
+    callback choose-folder();
+    callback set-autosync(bool);
+    callback set-interval(int);
+    callback set-should-sync(string, bool);
+    pure callback validate-folder(string) -> string;
+    callback rename-course(string, string) -> string;
+    callback open-url(string);
+    callback mark-read(string);
+    callback mark-all-read();
+    callback refresh-notifications();
+    callback reveal(string);
+    callback open-file(string);
+    callback preview-theme(int);
+    callback apply-settings(SettingsModel);
+    callback new-files-viewed();
+}
+
+component Header inherits Card {
+    callback open-settings;
+    callback toggle-notifications;
+    in property <bool> notifications-open;
+    height: layout.preferred-height;
+
+    layout := HorizontalLayout {
+        padding: 20px;
+        spacing: 16px;
+        alignment: stretch;
+
+        Image {
+            source: @image-url("logo.svg");
+            width: 56px;
+            height: 56px;
+            y: (parent.height - self.height) / 2;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: T.tr("mainView.lastSynced");
+                font-size: M3.body-medium;
+                color: M3.on-surface-variant;
+            }
+            Text {
+                text: State.elapsed;
+                font-size: 28px;
+                font-weight: 500;
+                color: M3.on-surface;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            horizontal-stretch: 0;
+
+            sync-button := Rectangle {
+                height: 48px;
+                min-width: 168px;
+                border-radius: 24px;
+                background: State.syncing ? M3.error-container : M3.primary;
+                drop-shadow-blur: touch.has-hover ? 4px : 1px;
+                drop-shadow-color: #0000004d;
+                drop-shadow-offset-y: 1px;
+                accessible-role: button;
+                accessible-label: label.text;
+                accessible-action-default => { Actions.sync-or-stop(); }
+                animate background { duration: 150ms; }
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 24px;
+                    spacing: 8px;
+                    alignment: center;
+                    Image {
+                        source: State.syncing ? @image-url("icons/stop.svg") : @image-url("icons/sync.svg");
+                        colorize: label.color;
+                        width: 20px;
+                        height: 20px;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    label := Text {
+                        text: State.syncing ? T.tr("mainView.stop") : State.logged-in ? T.tr("mainView.sync") : T.tr("mainView.loginToSync");
+                        color: State.syncing ? M3.on-error-container : M3.on-primary;
+                        font-size: M3.label-large;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    border-radius: parent.border-radius;
+                    background: touch.pressed ? #ffffff2e : touch.has-hover ? #ffffff14 : transparent;
+                }
+                touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Actions.sync-or-stop(); }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 2px;
+                if !State.connected: Image {
+                    source: @image-url("icons/warning.svg");
+                    colorize: M3.error;
+                    width: 20px;
+                    height: 20px;
+                    y: (parent.height - self.height) / 2;
+                    accessible-label: T.tr("mainView.notConnected");
+                }
+                if State.logged-in: Text {
+                    text: State.username;
+                    color: M3.on-surface-variant;
+                    font-size: M3.body-medium;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    max-width: 220px;
+                }
+                if !State.logged-in: LinkButton {
+                    text: T.tr("mainView.login");
+                    y: (parent.height - self.height) / 2;
+                    clicked => { Actions.login(); }
+                }
+                IconButton {
+                    icon: @image-url("icons/notifications.svg");
+                    badge: State.unread > 0;
+                    selected: root.notifications-open;
+                    tooltip: "Notifications";
+                    clicked => { root.toggle-notifications(); }
+                }
+                IconButton {
+                    icon: @image-url("icons/settings.svg");
+                    tooltip: T.tr("settings.settings");
+                    clicked => { root.open-settings(); }
+                }
+            }
+        }
+    }
+}
+
+component SyncSettingsCard inherits Card {
+    height: layout.preferred-height;
+    layout := VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                SectionTitle { text: T.tr("syncSettings.downloadFolder"); }
+                Text {
+                    text: State.download-path;
+                    font-size: M3.body-medium;
+                    color: M3.on-surface-variant;
+                    wrap: word-wrap;
+                }
+            }
+            Button {
+                text: T.tr("syncSettings.open");
+                icon: @image-url("icons/folder-open.svg");
+                colorize-icon: true;
+                clicked => { Actions.open-folder(); }
+            }
+            Button {
+                text: T.tr("syncSettings.edit");
+                icon: @image-url("icons/edit.svg");
+                colorize-icon: true;
+                clicked => { Actions.choose-folder(); }
+            }
+        }
+
+        Rectangle { height: 1px; background: M3.outline-variant; }
+
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: stretch;
+            SectionTitle {
+                text: "Autosync";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Switch {
+                // two-way, so changes from the tray menu still reach the switch after a click
+                checked <=> State.autosync;
+                toggled => { Actions.set-autosync(self.checked); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            Text {
+                text: T.tr("syncSettings.syncEvery");
+                color: State.autosync ? M3.on-surface : M3.on-surface-variant.with-alpha(0.5);
+                font-size: M3.body-medium;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            ComboBox {
+                enabled: State.autosync;
+                width: 200px;
+                model: [
+                    T.trn("syncSettings.ai.hour", 1),
+                    T.trn("syncSettings.ai.hour", 2),
+                    T.trn("syncSettings.ai.hour", 8),
+                    T.trn("syncSettings.ai.hour", 12),
+                    T.trn("syncSettings.ai.day", 1),
+                    T.trn("syncSettings.ai.day", 2),
+                    T.tr("syncSettings.ai.week"),
+                ];
+                current-index: State.autosync-index;
+                selected => { Actions.set-interval(self.current-index); }
+            }
+        }
+    }
+}
+
+component ProgressCard inherits Card {
+    callback view-files;
+    height: layout.preferred-height;
+    layout := VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        if State.progress-kind == 0: HorizontalLayout {
+            spacing: 12px;
+            Image {
+                source: State.status-error ? @image-url("icons/error.svg") : State.syncing ? @image-url("icons/sync.svg") : @image-url("icons/info.svg");
+                colorize: State.status-error ? M3.error : M3.primary;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: State.status-text;
+                font-size: M3.title-medium;
+                color: State.status-error ? M3.error : M3.on-surface;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+
+        if State.progress-kind == 2: HorizontalLayout {
+            spacing: 12px;
+            Image {
+                source: @image-url("icons/check-circle.svg");
+                colorize: M3.success;
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: State.status-text;
+                font-size: M3.title-medium;
+                color: M3.on-surface;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+            }
+            Button {
+                text: T.tr("syncProgress.viewFiles");
+                primary: true;
+                clicked => { root.view-files(); }
+            }
+        }
+
+        if State.progress-kind == 1: VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                SectionTitle { text: T.tr("syncProgress.total"); horizontal-stretch: 1; }
+                Text { text: State.total-text; color: M3.on-surface-variant; font-size: M3.body-medium; }
+            }
+            LinearProgress { progress: State.total-progress; }
+            for file in State.files: VerticalLayout {
+                padding-top: 8px;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Image {
+                        source: @image-url("icons/description.svg");
+                        colorize: M3.on-surface-variant;
+                        width: 18px;
+                        height: 18px;
+                    }
+                    Text {
+                        text: file.name;
+                        font-size: M3.body-medium;
+                        color: M3.on-surface;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    Text { text: file.detail; font-size: M3.body-small; color: M3.on-surface-variant; }
+                }
+                LinearProgress { progress: file.progress; }
+            }
+        }
+    }
+}
+
+component CourseRow inherits Rectangle {
+    in property <CourseItem> course;
+    property <bool> editing;
+    property <string> error;
+    height: row.preferred-height;
+
+    row := HorizontalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 12px;
+
+        Rectangle {
+            width: 6px;
+            border-radius: 3px;
+            background: course.should-sync ? course.accent : M3.outline-variant;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            width: 40px;
+            CheckBox {
+                checked: course.should-sync;
+                toggled => { Actions.set-should-sync(course.id, self.checked); }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Text {
+                text: course.fullname;
+                font-size: M3.body-medium;
+                color: M3.on-surface;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                name-edit := LineEdit {
+                    text: course.name;
+                    horizontal-stretch: 1;
+                    edited(value) => {
+                        root.editing = value != course.name;
+                        root.error = Actions.validate-folder(value);
+                    }
+                    accepted(value) => { root.confirm(); }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape && root.editing) {
+                            root.cancel();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+                if root.editing: IconButton {
+                    icon: @image-url("icons/close.svg");
+                    tint: M3.error;
+                    tooltip: "Cancel";
+                    y: (parent.height - self.height) / 2;
+                    clicked => { root.cancel(); }
+                }
+                if root.editing: IconButton {
+                    icon: @image-url("icons/check.svg");
+                    tint: M3.success;
+                    tooltip: "Rename";
+                    y: (parent.height - self.height) / 2;
+                    clicked => { root.confirm(); }
+                }
+            }
+            if root.error != "": Text {
+                text: root.error;
+                color: M3.error;
+                font-size: M3.body-small;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    function cancel() {
+        name-edit.text = course.name;
+        root.editing = false;
+        root.error = "";
+    }
+
+    function confirm() {
+        if (!root.editing) {
+            return;
+        }
+        root.error = Actions.rename-course(course.id, name-edit.text);
+        if (root.error == "") {
+            root.editing = false;
+        }
+    }
+}
+
+component CoursesCard inherits Card {
+    height: layout.preferred-height;
+    layout := VerticalLayout {
+        padding: 20px;
+        spacing: 4px;
+        SectionTitle { text: T.tr("courseList.courses"); }
+        Caption { text: T.tr("courseList.courses_desc"); }
+        for course in State.courses: CourseRow { course: course; }
+    }
+}
+
+component NotificationsPanel inherits Rectangle {
+    callback open(NotificationItem);
+    background: M3.surface-container;
+    border-radius: 16px;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: #00000040;
+    drop-shadow-offset-y: 4px;
+    clip: true;
+    TouchArea { }
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            padding-left: 8px;
+            Text {
+                text: "WeBeep";
+                font-size: M3.title-medium;
+                font-weight: 600;
+                color: M3.on-surface;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            LinkButton {
+                text: T.tr("mainView.notifications.setAllRead");
+                clicked => { Actions.mark-all-read(); }
+            }
+        }
+        if State.notifications.length == 0: Text {
+            text: T.tr("mainView.notifications.no_notifications");
+            color: M3.on-surface-variant;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            height: 120px;
+        }
+        if State.notifications.length > 0: ListView {
+            vertical-stretch: 1;
+            for item in State.notifications: Rectangle {
+                height: entry.preferred-height;
+                border-radius: 12px;
+                background: touch.has-hover ? M3.on-surface.with-alpha(0.08) : transparent;
+                entry := HorizontalLayout {
+                    padding: 10px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text {
+                            text: item.title;
+                            font-weight: item.read ? 400 : 700;
+                            color: M3.on-surface;
+                            wrap: word-wrap;
+                        }
+                        Text { text: item.date; color: M3.on-surface-variant; font-size: M3.body-small; }
+                    }
+                    if !item.read: Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        border-radius: 5px;
+                        background: M3.primary;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+                touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open(item); }
+                }
+            }
+        }
+    }
+}
+
+component SettingsDialog inherits Dialog {
+    in-out property <SettingsModel> draft;
+    property <int> initial-theme;
+    callback done;
+    title: T.tr("settings.settings");
+    dialog-width: 560px;
+
+    init => {
+        root.initial-theme = root.draft.theme;
+    }
+    close => {
+        Actions.preview-theme(root.initial-theme);
+        root.done();
+    }
+
+    ScrollView {
+        vertical-stretch: 1;
+        min-height: 200px;
+        preferred-height: 1000px;
+        VerticalLayout {
+            spacing: 14px;
+            padding-right: 12px;
+
+            HorizontalLayout {
+                spacing: 16px;
+                Text { text: T.tr("settings.colorTheme"); vertical-alignment: center; color: M3.on-surface; horizontal-stretch: 1; }
+                ComboBox {
+                    width: 200px;
+                    model: [T.tr("settings.theme.system"), T.tr("settings.theme.light"), T.tr("settings.theme.dark")];
+                    current-index: root.draft.theme;
+                    selected => {
+                        root.draft.theme = self.current-index;
+                        Actions.preview-theme(self.current-index);
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                Text { text: T.tr("settings.language"); vertical-alignment: center; color: M3.on-surface; horizontal-stretch: 1; }
+                ComboBox {
+                    width: 200px;
+                    model: ["Italiano", "English"];
+                    current-index: root.draft.language;
+                    selected => { root.draft.language = self.current-index; }
+                }
+            }
+
+            Rectangle { height: 1px; background: M3.outline-variant; }
+
+            if State.show-open-at-login: Switch {
+                text: T.tr("settings.openAtLogin");
+                checked: root.draft.open-at-login;
+                toggled => { root.draft.open-at-login = self.checked; }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                Switch {
+                    text: T.tr("settings.keepOpenInBackground");
+                    checked: root.draft.keep-open;
+                    toggled => { root.draft.keep-open = self.checked; }
+                }
+                Caption { text: T.tr("settings.keepOpenInBackground_desc"); }
+            }
+            Switch {
+                text: T.tr("settings.showInTray");
+                enabled: root.draft.keep-open;
+                checked: root.draft.keep-open && root.draft.tray;
+                toggled => { root.draft.tray = self.checked; }
+            }
+            if root.draft.keep-open && !root.draft.tray: Rectangle {
+                background: M3.error-container;
+                border-radius: 12px;
+                height: warn.preferred-height;
+                warn := HorizontalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+                    Image { source: @image-url("icons/warning.svg"); colorize: M3.on-error-container; width: 20px; height: 20px; }
+                    Text {
+                        text: T.tr("settings.trayWarning");
+                        color: M3.on-error-container;
+                        font-size: M3.body-small;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: M3.outline-variant; }
+
+            Switch {
+                text: T.tr("settings.notifications");
+                enabled: root.draft.keep-open;
+                checked: root.draft.keep-open && root.draft.notify-files;
+                toggled => { root.draft.notify-files = self.checked; }
+            }
+            Switch {
+                text: T.tr("settings.msgNotifications");
+                enabled: root.draft.keep-open;
+                checked: root.draft.keep-open && root.draft.notify-messages;
+                toggled => { root.draft.notify-messages = self.checked; }
+            }
+
+            Rectangle { height: 1px; background: M3.outline-variant; }
+
+            VerticalLayout {
+                spacing: 4px;
+                Switch {
+                    text: T.tr("settings.newCourses");
+                    checked: root.draft.sync-new-courses;
+                    toggled => { root.draft.sync-new-courses = self.checked; }
+                }
+                Caption { text: T.tr("settings.newCourses_desc"); }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 16px;
+                    Text { text: T.tr("settings.concurrentDownloads"); vertical-alignment: center; color: M3.on-surface; horizontal-stretch: 1; }
+                    SpinBox {
+                        width: 140px;
+                        minimum: 1;
+                        maximum: 100;
+                        value: root.draft.concurrent;
+                        edited(value) => { root.draft.concurrent = value; }
+                    }
+                }
+                Caption { text: T.tr("settings.concurrentDownloads_desc"); }
+            }
+
+            if State.logged-in: HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: T.tr("settings.logout");
+                    icon: @image-url("icons/logout.svg");
+                    colorize-icon: true;
+                    clicked => {
+                        Actions.logout();
+                        root.done();
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 0px;
+                alignment: center;
+                Text { text: "v" + State.version; color: M3.on-surface-variant; font-size: M3.body-small; horizontal-alignment: center; }
+                Text { text: "WeBeep Sync — originally by Tommaso Morganti, Rust port"; color: M3.on-surface-variant; font-size: M3.body-small; horizontal-alignment: center; }
+                HorizontalLayout {
+                    alignment: center;
+                    LinkButton { text: "Source code"; clicked => { Actions.open-url("https://github.com/toto04/webeep-sync"); } }
+                    LinkButton { text: "Report a Bug"; clicked => { Actions.open-url("https://github.com/toto04/webeep-sync/issues"); } }
+                    LinkButton { text: "PoliNetwork"; clicked => { Actions.open-url("https://polinetwork.org"); } }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button {
+            text: T.tr("settings.cancel");
+            clicked => { root.close(); }
+        }
+        Button {
+            text: T.tr("settings.ok");
+            primary: true;
+            clicked => {
+                Actions.apply-settings(root.draft);
+                root.done();
+            }
+        }
+    }
+}
+
+component NewFilesDialog inherits Dialog {
+    title: State.new-files-title;
+    dialog-width: 620px;
+
+    ScrollView {
+        vertical-stretch: 1;
+        height: max(80px, min(files-list.preferred-height + 24px, root.area-height - 200px));
+        files-list := VerticalLayout {
+            spacing: 12px;
+            padding-right: 12px;
+            for group in State.new-files: VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Image { source: @image-url("icons/school.svg"); colorize: M3.primary; width: 20px; height: 20px; }
+                    SectionTitle { text: group.course; overflow: elide; }
+                }
+                for file in group.files: Rectangle {
+                    height: file-row.preferred-height;
+                    border-radius: 12px;
+                    background: M3.surface-container;
+                    file-row := HorizontalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            Text { text: file.name; color: M3.on-surface; wrap: word-wrap; }
+                            Text {
+                                text: file.size + (file.updated ? "  •  ↻" : "");
+                                color: M3.on-surface-variant;
+                                font-size: M3.body-small;
+                            }
+                        }
+                        LinkButton {
+                            text: T.tr("newFiles.reveal");
+                            y: (parent.height - self.height) / 2;
+                            clicked => { Actions.reveal(file.path); }
+                        }
+                        LinkButton {
+                            text: T.tr("newFiles.open");
+                            y: (parent.height - self.height) / 2;
+                            clicked => { Actions.open-file(file.path); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component NotificationDialog inherits Dialog {
+    in property <NotificationItem> item;
+    title: item.title;
+    dialog-width: 600px;
+
+    Text { text: item.date; color: M3.on-surface-variant; font-size: M3.body-small; }
+    ScrollView {
+        vertical-stretch: 1;
+        height: max(48px, min(body-text.preferred-height + 24px, root.area-height - 260px));
+        body-text := VerticalLayout {
+            padding-right: 12px;
+            Text {
+                text: item.body;
+                color: M3.on-surface;
+                font-size: M3.body-medium;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if item.url != "": HorizontalLayout {
+        alignment: end;
+        Button {
+            text: "WeBeep";
+            icon: @image-url("icons/open-in-new.svg");
+            colorize-icon: true;
+            primary: true;
+            clicked => { Actions.open-url(item.url); }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "WeBeep Sync";
+    icon: @image-url("../../../packaging/icons/icon-256x256.png");
+    preferred-width: 800px;
+    preferred-height: 680px;
+    min-width: 600px;
+    min-height: 460px;
+    background: M3.surface;
+    default-font-size: 14px;
+
+    in-out property <bool> settings-open;
+    in-out property <bool> notifications-open;
+    in-out property <bool> new-files-open;
+    in-out property <bool> notification-open;
+    in-out property <NotificationItem> open-notification;
+
+    // 0 follows the system, 1 light, 2 dark
+    public function apply-theme(theme: int) {
+        Palette.color-scheme = theme == 1 ? ColorScheme.light : theme == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        header := Header {
+            notifications-open: root.notifications-open;
+            open-settings => { root.settings-open = true; }
+            toggle-notifications => {
+                root.notifications-open = !root.notifications-open;
+                if (root.notifications-open) {
+                    Actions.refresh-notifications();
+                }
+            }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 12px;
+                alignment: start;
+                SyncSettingsCard { }
+                ProgressCard {
+                    view-files => {
+                        root.new-files-open = true;
+                        Actions.new-files-viewed();
+                    }
+                }
+                if State.logged-in && State.courses.length > 0: CoursesCard { }
+            }
+        }
+    }
+
+    if root.notifications-open: TouchArea {
+        clicked => { root.notifications-open = false; }
+    }
+    if root.notifications-open: NotificationsPanel {
+        x: parent.width - self.width - 24px;
+        y: 16px + header.height + 4px;
+        width: min(380px, parent.width - 48px);
+        height: min(max(180px, State.notifications.length * 72px + 72px), 460px, parent.height - self.y - 16px);
+        open(item) => {
+            root.open-notification = item;
+            root.notification-open = true;
+            if (!item.read) {
+                Actions.mark-read(item.id);
+            }
+        }
+    }
+
+    if root.settings-open: Scrim {
+        dismiss => { root.settings-open = false; }
+        SettingsDialog {
+            area-width: parent.width;
+            area-height: parent.height;
+            draft: State.settings;
+            done => { root.settings-open = false; }
+        }
+    }
+
+    if root.new-files-open: Scrim {
+        dismiss => { root.new-files-open = false; }
+        NewFilesDialog {
+            area-width: parent.width;
+            area-height: parent.height;
+            close => { root.new-files-open = false; }
+        }
+    }
+
+    if root.notification-open: Scrim {
+        dismiss => { root.notification-open = false; }
+        NotificationDialog {
+            area-width: parent.width;
+            area-height: parent.height;
+            item: root.open-notification;
+            close => { root.notification-open = false; }
+        }
+    }
+}

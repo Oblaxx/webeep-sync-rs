@@ -1,0 +1,92 @@
+[package]
+name = "webeep-sync"
+description = "Keep your WeBeep files synced — native desktop app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+build = "build.rs"
+default-run = "webeep-sync"
+
+[[bin]]
+name = "webeep-sync"
+path = "src/main.rs"
+
+[dependencies]
+webeep-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+url.workspace = true
+slint = "1.19"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+directories = "6"
+sys-locale = "0.3"
+keyring = "4"
+notify-rust = "4"
+rfd = "0.18"
+opener = { version = "0.9", features = ["reveal"] }
+auto-launch = "0.6"
+keepawake = "0.6"
+tray-icon = "0.28"
+image = { version = "0.25", default-features = false, features = ["png"] }
+regex.workspace = true
+# login window (system WebView: WKWebView / WebView2 / WebKitGTK)
+wry = "0.58"
+tao = "0.38"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+[dev-dependencies]
+tempfile = "3"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[package.metadata.deb]
+name = "webeep-sync"
+maintainer = "WeBeep Sync contributors"
+copyright = "Tommaso Morganti and contributors, GPL-3.0"
+section = "net"
+priority = "optional"
+depends = "libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1 | libappindicator3-1, libxdo3"
+extended-description = "Keeps the files of your WeBeep (Politecnico di Milano Moodle) courses synced in a local folder."
+assets = [
+    ["target/release/webeep-sync", "usr/bin/", "755"],
+    ["../../packaging/linux/webeep-sync.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/linux/org.polinetwork.webeep-sync.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/icons/icon-256x256.png", "usr/share/icons/hicolor/256x256/apps/webeep-sync.png", "644"],
+    ["../../packaging/icons/icon-128x128.png", "usr/share/icons/hicolor/128x128/apps/webeep-sync.png", "644"],
+    ["../../packaging/icons/icon-64x64.png", "usr/share/icons/hicolor/64x64/apps/webeep-sync.png", "644"],
+    ["../../packaging/icons/icon-32x32.png", "usr/share/icons/hicolor/32x32/apps/webeep-sync.png", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "webeep-sync"
+summary = "Keep your WeBeep files synced"
+assets = [
+    { source = "target/release/webeep-sync", dest = "/usr/bin/webeep-sync", mode = "755" },
+    { source = "../../packaging/linux/webeep-sync.desktop", dest = "/usr/share/applications/webeep-sync.desktop", mode = "644" },
+    { source = "../../packaging/linux/org.polinetwork.webeep-sync.metainfo.xml", dest = "/usr/share/metainfo/org.polinetwork.webeep-sync.metainfo.xml", mode = "644" },
+    { source = "../../packaging/icons/icon-256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/webeep-sync.png", mode = "644" },
+]
+[package.metadata.generate-rpm.requires]
+webkit2gtk4.1 = "*"
+gtk3 = "*"
+libayatana-appindicator-gtk3 = "*"
+
+[lints]
+workspace = true

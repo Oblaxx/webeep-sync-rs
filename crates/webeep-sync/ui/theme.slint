@@ -1,0 +1,198 @@
+// Material 3 building blocks on top of Slint's `material` widget style.
+import { Palette } from "std-widgets.slint";
+
+// Surface roles of the M3 baseline scheme that Slint's public Palette does not expose.
+export global M3 {
+    // Palette.color-scheme reads `unknown` while following the system, so derive darkness
+    // from the Material background colour, which always reflects the effective scheme.
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark || (Palette.color-scheme == ColorScheme.unknown && Palette.background == #2a282d);
+    out property <brush> surface: dark ? #141218 : #FEF7FF;
+    out property <brush> surface-container-low: dark ? #1D1B20 : #F7F2FA;
+    out property <brush> surface-container: dark ? #211F26 : #F3EDF7;
+    out property <brush> surface-container-high: dark ? #2B2930 : #ECE6F0;
+    out property <brush> surface-container-highest: dark ? #36343B : #E6E0E9;
+    out property <brush> on-surface: dark ? #E6E0E9 : #1D1B20;
+    out property <brush> on-surface-variant: dark ? #CAC4D0 : #49454F;
+    out property <brush> outline-variant: dark ? #49454F : #CAC4D0;
+    out property <brush> primary: Palette.accent-background;
+    out property <brush> on-primary: Palette.accent-foreground;
+    out property <brush> primary-container: dark ? #4F378B : #EADDFF;
+    out property <brush> on-primary-container: dark ? #EADDFF : #21005D;
+    out property <brush> secondary-container: dark ? #4A4458 : #E8DEF8;
+    out property <brush> on-secondary-container: dark ? #E8DEF8 : #1D192B;
+    out property <brush> error: dark ? #F2B8B5 : #B3261E;
+    out property <brush> on-error: dark ? #601410 : #FFFFFF;
+    out property <brush> error-container: dark ? #8C1D18 : #F9DEDC;
+    out property <brush> on-error-container: dark ? #F9DEDC : #410E0B;
+    out property <brush> success: dark ? #7DD99A : #1B6C3A;
+    out property <brush> scrim: #00000066;
+
+    out property <length> headline-small: 24px;
+    out property <length> title-large: 22px;
+    out property <length> title-medium: 16px;
+    out property <length> body-medium: 14px;
+    out property <length> body-small: 12px;
+    out property <length> label-large: 14px;
+}
+
+// A filled card: the main container of each section.
+export component Card inherits Rectangle {
+    in property <length> pad: 16px;
+    background: M3.surface-container-low;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: M3.outline-variant;
+    clip: true;
+}
+
+export component SectionTitle inherits Text {
+    font-size: M3.title-medium;
+    font-weight: 600;
+    color: M3.on-surface;
+}
+
+export component Caption inherits Text {
+    font-size: M3.body-small;
+    color: M3.on-surface-variant;
+    wrap: word-wrap;
+}
+
+// M3 standard icon button with state layer and optional badge.
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <brush> tint: M3.on-surface-variant;
+    in property <bool> badge;
+    in property <bool> selected;
+    in property <string> tooltip;
+    callback clicked;
+
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: selected ? M3.secondary-container : touch.pressed ? M3.on-surface.with-alpha(0.12) : touch.has-hover ? M3.on-surface.with-alpha(0.08) : transparent;
+    accessible-role: button;
+    accessible-label: tooltip;
+    accessible-action-default => { clicked(); }
+
+    Image {
+        source: icon;
+        colorize: selected ? M3.on-secondary-container : tint;
+        width: 24px;
+        height: 24px;
+    }
+
+    if badge: Rectangle {
+        x: parent.width - 14px;
+        y: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: M3.error;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// M3 text button (low emphasis), used for links.
+export component LinkButton inherits Rectangle {
+    in property <string> text;
+    in property <brush> text-color: M3.primary;
+    callback clicked;
+
+    height: 32px;
+    border-radius: 16px;
+    background: touch.pressed ? M3.primary.with-alpha(0.12) : touch.has-hover ? M3.primary.with-alpha(0.08) : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        label := Text {
+            text: root.text;
+            color: root.text-color;
+            font-size: M3.label-large;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// M3 linear progress indicator.
+export component LinearProgress inherits Rectangle {
+    in property <float> progress;
+    height: 4px;
+    border-radius: 2px;
+    background: M3.secondary-container;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.progress, 0, 1);
+        height: parent.height;
+        border-radius: 2px;
+        background: M3.primary;
+    }
+}
+
+// Full-window scrim that blocks the content behind a dialog.
+export component Scrim inherits Rectangle {
+    callback dismiss;
+    background: M3.scrim;
+    TouchArea {
+        clicked => { root.dismiss(); }
+    }
+}
+
+// M3 basic dialog container.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <length> dialog-width: 520px;
+    // size of the area the dialog is centered in (the scrim)
+    in property <length> area-width;
+    in property <length> area-height;
+    callback close;
+
+    width: min(dialog-width, area-width - 32px);
+    height: min(content.preferred-height, area-height - 48px);
+    x: (area-width - self.width) / 2;
+    y: (area-height - self.height) / 2;
+    background: M3.surface-container-high;
+    border-radius: 28px;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #00000040;
+    drop-shadow-offset-y: 8px;
+    clip: true;
+
+    // swallow clicks so they do not reach the scrim
+    TouchArea { }
+
+    content := VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: root.title;
+                font-size: M3.headline-small;
+                color: M3.on-surface;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            IconButton {
+                icon: @image-url("icons/close.svg");
+                tooltip: "Close";
+                clicked => { root.close(); }
+            }
+        }
+        @children
+    }
+}

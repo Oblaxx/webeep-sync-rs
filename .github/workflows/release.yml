@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      # Set MACOS_IDENTITY (and import the certificate) to sign for distribution;
+      # without it the app is ad-hoc signed.
+      - run: packaging/macos/build-app.sh --universal
+        env:
+          MACOS_IDENTITY: ${{ secrets.MACOS_IDENTITY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: target/macos/*.dmg
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: choco install innosetup --no-progress -y
+      - run: pwsh packaging/windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/windows/*.zip
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev libxdo-dev libdbus-1-dev libfontconfig-dev libxkbcommon-dev
+          cargo install cargo-deb cargo-generate-rpm --locked
+      - run: packaging/linux/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: target/linux/*

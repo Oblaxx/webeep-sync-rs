@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WeBeep Sync
+GenericName=WeBeep file sync
+Comment=Keep your WeBeep files synced
+Comment[it]=Tieni sincronizzati i file di WeBeep
+Exec=webeep-sync
+Icon=webeep-sync
+Terminal=false
+Categories=Network;FileTransfer;Education;
+Keywords=webeep;polimi;moodle;sync;
+StartupWMClass=webeep-sync

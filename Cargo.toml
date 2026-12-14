@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/webeep-core", "crates/webeep-sync"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-only"
+authors = ["Tommaso Morganti (original WeBeep Sync)", "Rust port contributors"]
+repository = "https://github.com/toto04/webeep-sync"
+
+[workspace.dependencies]
+webeep-core = { path = "crates/webeep-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
+tokio-util = "0.7"
+tracing = "0.1"
+reqwest = { version = "0.13", features = ["form", "query", "json", "stream"] }
+futures-util = "0.3"
+regex = "1"
+indexmap = { version = "2", features = ["serde"] }
+base64 = "0.22"
+url = "2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
