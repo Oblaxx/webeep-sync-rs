@@ -87,7 +87,7 @@ assets = [
     { source = "../../packaging/icons/icon-256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/webeep-sync.png", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
-webkit2gtk4.1 = "*"
+"webkit2gtk4.1" = "*"
 gtk3 = "*"
 libayatana-appindicator-gtk3 = "*"
 
