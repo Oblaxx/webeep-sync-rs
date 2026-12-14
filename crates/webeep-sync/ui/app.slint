@@ -718,12 +718,12 @@ component SettingsDialog inherits Dialog {
                 spacing: 0px;
                 alignment: center;
                 Text { text: "v" + State.version; color: M3.on-surface-variant; font-size: M3.body-small; horizontal-alignment: center; }
-                Text { text: "WeBeep Sync — originally by Tommaso Morganti, Rust port"; color: M3.on-surface-variant; font-size: M3.body-small; horizontal-alignment: center; }
+                Text { text: "WeBeep Sync — Rust version by Oblaxx, original by Tommaso Morganti"; color: M3.on-surface-variant; font-size: M3.body-small; horizontal-alignment: center; }
                 HorizontalLayout {
                     alignment: center;
-                    LinkButton { text: "Source code"; clicked => { Actions.open-url("https://github.com/toto04/webeep-sync"); } }
-                    LinkButton { text: "Report a Bug"; clicked => { Actions.open-url("https://github.com/toto04/webeep-sync/issues"); } }
-                    LinkButton { text: "PoliNetwork"; clicked => { Actions.open-url("https://polinetwork.org"); } }
+                    LinkButton { text: "Source code"; clicked => { Actions.open-url("https://github.com/Oblaxx/webeep-sync-rs"); } }
+                    LinkButton { text: "Report a Bug"; clicked => { Actions.open-url("https://github.com/Oblaxx/webeep-sync-rs/issues"); } }
+                    LinkButton { text: "Original project"; clicked => { Actions.open-url("https://github.com/toto04/webeep-sync"); } }
                 }
             }
         }

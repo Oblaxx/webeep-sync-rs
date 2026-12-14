@@ -11,7 +11,7 @@
     <key>CFBundleExecutable</key>
     <string>webeep-sync</string>
     <key>CFBundleIdentifier</key>
-    <string>org.polinetwork.webeep-sync</string>
+    <string>io.github.oblaxx.webeep-sync</string>
     <key>CFBundleIconFile</key>
     <string>icon</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -31,6 +31,6 @@
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>GPL-3.0 · Originally by Tommaso Morganti, PoliNetwork</string>
+    <string>GPL-3.0 · Oblaxx · Original by Tommaso Morganti</string>
 </dict>
 </plist>

@@ -12,7 +12,7 @@ fn main() {
         res.set_icon("../../packaging/icons/icon.ico")
             .set("ProductName", "WeBeep Sync")
             .set("FileDescription", "WeBeep Sync")
-            .set("CompanyName", "PoliNetwork")
+            .set("CompanyName", "Oblaxx")
             .set("LegalCopyright", "GPL-3.0")
             .set_manifest_file("../../packaging/windows/webeep-sync.exe.manifest");
         res.compile().expect("embed Windows resources");

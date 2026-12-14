@@ -1,5 +1,10 @@
 # WeBeep Sync (Rust)
 
+> **Versione modificata e non ufficiale.** Riscrittura in Rust di
+> [WeBeep Sync](https://github.com/toto04/webeep-sync) di Tommaso Morganti,
+> realizzata da Oblaxx a dicembre 2026. Non è affiliata all'autore originale,
+> a PoliNetwork né al Politecnico di Milano. Licenza GPL-3.0.
+
 A native Rust rewrite of [WeBeep Sync](https://github.com/toto04/webeep-sync): it keeps the
 files of your WeBeep (Politecnico di Milano Moodle) courses synced in a local folder, with
 autosync in background, notifications, a tray icon, and Italian/English UI.

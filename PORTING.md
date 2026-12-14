@@ -105,7 +105,7 @@ bundled browser.
 - Escape-free interpolation for notification text (original bug, kept).
 - Self-updater (see divergence 1).
 - Launch-at-login on Linux (the original made it a no-op; `auto-launch` supports it).
-- Signed and notarized release pipeline (needs the PoliNetwork Developer ID secrets).
+- Signed and notarized release pipeline (needs Apple Developer ID secrets).
 
 ## Verification
 

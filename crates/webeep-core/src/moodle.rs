@@ -35,7 +35,7 @@ pub enum MoodleError {
     Network(#[source] reqwest::Error),
     #[error("WeBeep answered with HTTP {0}")]
     Status(reqwest::StatusCode),
-    #[error("unexpected response from WeBeep")]
+    #[error("unexpected response from WeBeep: {0}")]
     Decode(#[source] serde_json::Error),
     #[error("not logged in")]
     NotLoggedIn,
@@ -282,7 +282,17 @@ impl MoodleClient {
 
     fn decode<T: serde::de::DeserializeOwned>(value: Option<Value>) -> Result<T, MoodleError> {
         let value = value.ok_or(MoodleError::NotLoggedIn)?;
-        serde_json::from_value(value).map_err(MoodleError::Decode)
+        // Moodle reports failures as an object with an error code: keep it in the log.
+        let code = value
+            .get("errorcode")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        serde_json::from_value(value).map_err(|error| {
+            if let Some(code) = code {
+                tracing::error!(code, "WeBeep returned an error");
+            }
+            MoodleError::Decode(error)
+        })
     }
 
     /// Fetches the user id and full name (`core_webservice_get_site_info`), retrying until

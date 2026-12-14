@@ -8,8 +8,8 @@
 AppId={{6F3C2B1E-7C2A-4D3B-9B8E-3A1F0C5E9D21}
 AppName=WeBeep Sync
 AppVersion={#AppVersion}
-AppPublisher=PoliNetwork
-AppPublisherURL=https://github.com/toto04/webeep-sync
+AppPublisher=Oblaxx
+AppPublisherURL=https://github.com/Oblaxx/webeep-sync-rs
 DefaultDirName={localappdata}\Programs\WeBeep Sync
 DefaultGroupName=WeBeep Sync
 DisableProgramGroupPage=yes

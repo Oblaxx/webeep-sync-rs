@@ -7,8 +7,8 @@ version = "2.0.0"
 edition = "2024"
 rust-version = "1.89"
 license = "GPL-3.0-only"
-authors = ["Tommaso Morganti (original WeBeep Sync)", "Rust port contributors"]
-repository = "https://github.com/toto04/webeep-sync"
+authors = ["Oblaxx", "Tommaso Morganti (original WeBeep Sync)"]
+repository = "https://github.com/Oblaxx/webeep-sync-rs"
 
 [workspace.dependencies]
 webeep-core = { path = "crates/webeep-core" }

@@ -4,7 +4,7 @@
 //! with every existing WeBeep Sync download folder, so it is covered by the differential
 //! parity tests in `tests/parity.rs`.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::paths;
 use crate::util::sanitize_path;
@@ -14,13 +14,24 @@ pub const EXCLUDED_MODNAMES: [&str; 8] = [
     "page", "forum", "url", "wooclap", "choice", "feedback", "label", "lesson",
 ];
 
+/// WeBeep sends `null` for fields that do not apply (e.g. `filepath` on links). The
+/// original never looked at them, so a `null` must not reject the whole course.
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 /// One section of a course as returned by `core_course_get_contents`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Section {
     #[serde(default)]
     pub id: i64,
+    #[serde(default, deserialize_with = "null_as_default")]
     pub name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub modules: Vec<Module>,
 }
 
@@ -29,7 +40,9 @@ pub struct Section {
 pub struct Module {
     #[serde(default)]
     pub id: i64,
+    #[serde(default, deserialize_with = "null_as_default")]
     pub name: String,
+    #[serde(default, deserialize_with = "null_as_default")]
     pub modname: String,
     /// Absent for modules without downloadable content.
     pub contents: Option<Vec<Content>>,
@@ -39,14 +52,15 @@ pub struct Module {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Content {
     #[serde(rename = "type")]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub kind: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub filename: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub filepath: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub filesize: u64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub fileurl: String,
     #[serde(default)]
     pub timecreated: Option<i64>,
@@ -238,5 +252,23 @@ mod tests {
             ],
         }];
         assert!(build_file_infos("C", &sections).is_empty());
+    }
+
+    #[test]
+    fn real_moodle_nulls_are_tolerated() {
+        let sections: Vec<Section> = serde_json::from_str(
+            r#"[{"id":1,"name":"S","modules":[
+                {"id":1,"name":"Link","modname":"url","contents":[
+                    {"type":"url","filename":"x","filepath":null,"filesize":0,"fileurl":"u",
+                     "timecreated":null,"timemodified":null}]},
+                {"id":2,"name":"F","modname":"folder","contents":[
+                    {"type":"file","filename":"a.pdf","filepath":null,"filesize":null,"fileurl":"u"}]},
+                {"id":3,"name":"E","modname":"folder","contents":null}
+            ]}]"#,
+        )
+        .expect("nulls must not reject the whole course");
+        let files = build_file_infos("C", &sections);
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].relative_path(), "C/S/F/a.pdf");
     }
 }

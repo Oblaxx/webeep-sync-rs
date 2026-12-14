@@ -4,7 +4,7 @@
 use std::path::Path;
 
 /// Bundle identifier, also used as the notification sender on macOS.
-pub const APP_ID: &str = "org.polinetwork.webeep-sync";
+pub const APP_ID: &str = "io.github.oblaxx.webeep-sync";
 pub const APP_NAME: &str = "WeBeep Sync";
 
 /// Arguments the login item starts the app with (tray only, no window).

@@ -59,7 +59,7 @@ winresource = "0.1"
 [package.metadata.deb]
 name = "webeep-sync"
 maintainer = "WeBeep Sync contributors"
-copyright = "Tommaso Morganti and contributors, GPL-3.0"
+copyright = "Oblaxx and Tommaso Morganti, GPL-3.0"
 section = "net"
 priority = "optional"
 depends = "libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1 | libappindicator3-1, libxdo3"
@@ -67,7 +67,7 @@ extended-description = "Keeps the files of your WeBeep (Politecnico di Milano Mo
 assets = [
     ["target/release/webeep-sync", "usr/bin/", "755"],
     ["../../packaging/linux/webeep-sync.desktop", "usr/share/applications/", "644"],
-    ["../../packaging/linux/org.polinetwork.webeep-sync.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/linux/io.github.oblaxx.webeep-sync.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../packaging/icons/icon-256x256.png", "usr/share/icons/hicolor/256x256/apps/webeep-sync.png", "644"],
     ["../../packaging/icons/icon-128x128.png", "usr/share/icons/hicolor/128x128/apps/webeep-sync.png", "644"],
     ["../../packaging/icons/icon-64x64.png", "usr/share/icons/hicolor/64x64/apps/webeep-sync.png", "644"],
@@ -80,7 +80,7 @@ summary = "Keep your WeBeep files synced"
 assets = [
     { source = "target/release/webeep-sync", dest = "/usr/bin/webeep-sync", mode = "755" },
     { source = "../../packaging/linux/webeep-sync.desktop", dest = "/usr/share/applications/webeep-sync.desktop", mode = "644" },
-    { source = "../../packaging/linux/org.polinetwork.webeep-sync.metainfo.xml", dest = "/usr/share/metainfo/org.polinetwork.webeep-sync.metainfo.xml", mode = "644" },
+    { source = "../../packaging/linux/io.github.oblaxx.webeep-sync.metainfo.xml", dest = "/usr/share/metainfo/io.github.oblaxx.webeep-sync.metainfo.xml", mode = "644" },
     { source = "../../packaging/icons/icon-256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/webeep-sync.png", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
