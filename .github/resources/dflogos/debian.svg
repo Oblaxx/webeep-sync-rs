@@ -1,0 +1,95 @@
+<svg width="168" height="54" viewBox="0 0 168 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="166" height="52" rx="10" fill="#212121" stroke="#424242" stroke-width="1.5"/>
+  <svg x="11" y="10" width="32" height="32" viewBox="0 0 256 256">
+    <defs>
+      <filter id="ambientShadow" x="-20%" y="-40%" width="140%" height="220%">
+        <feGaussianBlur stdDeviation="8" />
+      </filter>
+      <filter id="contactShadow" x="-10%" y="-50%" width="120%" height="200%">
+        <feGaussianBlur stdDeviation="2.5" />
+      </filter>
+      <linearGradient id="topBaseGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#be9662" />
+        <stop offset="55%" stop-color="#cfa977" />
+        <stop offset="100%" stop-color="#bd945f" />
+      </linearGradient>
+      <radialGradient id="topGlow" cx="50%" cy="48%" r="55%">
+        <stop offset="0%" stop-color="#ebd0a7" stop-opacity="0.55" />
+        <stop offset="65%" stop-color="#d8b583" stop-opacity="0.18" />
+        <stop offset="100%" stop-color="#9e7442" stop-opacity="0.22" />
+      </radialGradient>
+      <linearGradient id="frontBaseGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#cfb083" />
+        <stop offset="45%" stop-color="#c39d69" />
+        <stop offset="100%" stop-color="#a87f49" />
+      </linearGradient>
+      <radialGradient id="frontGlow" cx="50%" cy="18%" r="65%">
+        <stop offset="0%" stop-color="#edd3ab" stop-opacity="0.55" />
+        <stop offset="55%" stop-color="#d7b686" stop-opacity="0.15" />
+        <stop offset="100%" stop-color="#8b6232" stop-opacity="0.25" />
+      </radialGradient>
+      <linearGradient id="frontSideBevel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff8ec" stop-opacity="0.5" />
+        <stop offset="70%" stop-color="#fff4e0" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#fff4e0" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="boxBorderGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9d7541" />
+        <stop offset="50%" stop-color="#8f6836" />
+        <stop offset="100%" stop-color="#7c592c" />
+      </linearGradient>
+      <linearGradient id="tapeTopGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5e6cc" stop-opacity="0.52" />
+        <stop offset="65%" stop-color="#faeed9" stop-opacity="0.65" />
+        <stop offset="100%" stop-color="#f3e1c3" stop-opacity="0.6" />
+      </linearGradient>
+      <linearGradient id="tapeFrontGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fbf0dc" stop-opacity="0.72" />
+        <stop offset="15%" stop-color="#f5e4c6" stop-opacity="0.68" />
+        <stop offset="100%" stop-color="#efe0c2" stop-opacity="0.58" />
+      </linearGradient>
+      <linearGradient id="bannerFillGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c4c4c4" />
+        <stop offset="50%" stop-color="#adadad" />
+        <stop offset="100%" stop-color="#919191" />
+      </linearGradient>
+      <linearGradient id="bannerBorderGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#858585" />
+        <stop offset="100%" stop-color="#666666" />
+      </linearGradient>
+      <linearGradient id="debTextGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#303030" />
+        <stop offset="100%" stop-color="#454545" />
+      </linearGradient>
+      <g id="debGlyphs" fill="none" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 101.75,196.5 L 107.25,196.5 C 116.25,196.5 116.25,217.5 107.25,217.5 L 101.75,217.5 Z" />
+        <path d="M 133.75,196.5 L 122.25,196.5 L 122.25,217.5 L 133.75,217.5 M 122.25,207 L 131.75,207" />
+        <path d="M 142,217.5 L 142,196.5 L 148.5,196.5 C 154.75,196.5 154.75,206.75 148.5,206.75 L 142,206.75 M 148.5,206.75 C 155.75,206.75 155.75,217.5 149.25,217.5 L 142,217.5" />
+      </g>
+    </defs>
+    <ellipse cx="128" cy="233" rx="106" ry="10" fill="#000000" opacity="0.28" filter="url(#ambientShadow)" />
+    <rect x="26" y="228" width="204" height="6" rx="3" fill="#000000" opacity="0.32" filter="url(#contactShadow)" />
+    <polygon points="64,43 192,43 230,97 26,97" fill="url(#topBaseGrad)" />
+    <polygon points="64,43 192,43 230,97 26,97" fill="url(#topGlow)" />
+    <line x1="128" y1="44" x2="128" y2="96.5" stroke="#8b6435" stroke-width="2" opacity="0.22" />
+    <line x1="129.5" y1="44" x2="129.5" y2="96.5" stroke="#fff2db" stroke-width="1" opacity="0.16" />
+    <rect x="26" y="97" width="204" height="134" fill="url(#frontBaseGrad)" />
+    <rect x="26" y="97" width="204" height="134" fill="url(#frontGlow)" />
+    <line x1="26" y1="97" x2="230" y2="97" stroke="#946e3c" stroke-width="2" opacity="0.9" />
+    <line x1="28" y1="99" x2="228" y2="99" stroke="#fff8ec" stroke-width="2" opacity="0.52" />
+    <line x1="28.25" y1="99" x2="28.25" y2="183" stroke="url(#frontSideBevel)" stroke-width="2" />
+    <line x1="227.75" y1="99" x2="227.75" y2="183" stroke="url(#frontSideBevel)" stroke-width="2" />
+    <polygon points="120,43.5 136,43.5 142,97 114,97" fill="url(#tapeTopGrad)" />
+    <polygon points="114,97 142,97 142,142 135,136 128,142 121,136 114,142" fill="url(#tapeFrontGrad)" />
+    <line x1="114" y1="98.5" x2="142" y2="98.5" stroke="#ffffff" stroke-width="1.5" opacity="0.38" />
+    <rect x="27.25" y="183.5" width="201.5" height="46.25" fill="url(#bannerFillGrad)" stroke="url(#bannerBorderGrad)" stroke-width="2" />
+    <line x1="29" y1="185.25" x2="227" y2="185.25" stroke="#ffffff" stroke-width="1.25" opacity="0.52" />
+    <line x1="29" y1="185.25" x2="29" y2="228" stroke="#ffffff" stroke-width="1" opacity="0.28" />
+    <line x1="227" y1="185.25" x2="227" y2="228" stroke="#ffffff" stroke-width="1" opacity="0.28" />
+    <polygon points="64,43 192,43 230,97 230,231 26,231 26,97" fill="none" stroke="url(#boxBorderGrad)" stroke-width="2.5" stroke-linejoin="round" />
+    <use href="#debGlyphs" y="1.6" stroke="#f0f0f0" opacity="0.58" />
+    <use href="#debGlyphs" stroke="url(#debTextGrad)" />
+  </svg>
+  <text x="48" y="24" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Debian / Ubuntu</text>
+  <text x="48" y="40" fill="#BDBDBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Linux x64 · .deb</text>
+</svg>

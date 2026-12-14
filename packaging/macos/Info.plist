@@ -11,7 +11,7 @@
     <key>CFBundleExecutable</key>
     <string>webeep-sync</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.oblaxx.webeep-sync</string>
+    <string>io.github.webeep-sync-rs</string>
     <key>CFBundleIconFile</key>
     <string>icon</string>
     <key>CFBundleInfoDictionaryVersion</key>

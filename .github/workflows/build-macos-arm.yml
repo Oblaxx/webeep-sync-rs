@@ -1,0 +1,33 @@
+name: Build macOS (ARM64)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      MACOS_IDENTITY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: macOS ARM64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      # Set MACOS_IDENTITY (and import the certificate) to sign for distribution;
+      # without it the app is ad-hoc signed.
+      - name: Build macOS ARM64 app and DMG
+        run: packaging/macos/build-app.sh --target aarch64-apple-darwin
+        env:
+          MACOS_IDENTITY: ${{ secrets.MACOS_IDENTITY }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-arm64
+          path: target/macos/WeBeep.Sync.macOS-arm64.dmg
+          if-no-files-found: error

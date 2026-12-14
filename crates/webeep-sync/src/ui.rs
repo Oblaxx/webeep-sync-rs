@@ -117,6 +117,9 @@ impl App {
                 }
             },
         );
+        if !app.visible.get() {
+            app.clock_timer.stop();
+        }
 
         let close_app = Rc::downgrade(&app);
         app.window.window().on_close_requested(move || {
@@ -158,6 +161,9 @@ impl App {
         state.set_autosync_index(view::interval_index(settings.autosync_interval));
         self.window
             .invoke_apply_theme(theme_index(settings.native_theme_source));
+        // Sync openAtLogin from the OS (e.g. Task Manager Startup Apps) so external changes
+        // are reflected instead of being overwritten.
+        self.sync_open_at_login_from_os();
         self.sync_settings_model();
         self.refresh_elapsed();
         self.refresh_panel();
@@ -179,14 +185,28 @@ impl App {
             });
         }
 
-        // Open at login: honour the stored choice (no-op on Linux / --dev).
-        desktop::set_open_at_login(settings.open_at_login, self.options.dev);
-
         if self.options.tray_only && settings.keep_open_in_background {
             tracing::debug!("Starting app in tray only");
             desktop::set_dock_visible(false);
         } else {
             self.show_window();
+        }
+    }
+
+    fn sync_open_at_login_from_os(&self) {
+        let Some(os_enabled) = desktop::is_open_at_login(self.options.dev) else {
+            return;
+        };
+        let stored = self.core.store.read(|d| d.settings.open_at_login);
+        if stored != os_enabled {
+            tracing::debug!(stored, os_enabled, "syncing openAtLogin from OS");
+            if let Err(error) = self
+                .core
+                .store
+                .update(|d| d.settings.open_at_login = os_enabled)
+            {
+                tracing::error!(%error, "cannot save openAtLogin from OS");
+            }
         }
     }
 
@@ -220,6 +240,9 @@ impl App {
             view.background_files = std::mem::take(&mut *self.background.borrow_mut());
         }
         self.visible.set(true);
+        self.clock_timer.restart();
+        self.sync_open_at_login_from_os();
+        self.sync_settings_model();
         self.refresh_panel();
         self.refresh_elapsed();
         if let Err(error) = self.window.show() {
@@ -229,6 +252,7 @@ impl App {
 
     fn on_window_closed(&self) {
         self.visible.set(false);
+        self.clock_timer.stop();
         self.window.set_settings_open(false);
         self.window.set_notifications_open(false);
         self.window.set_new_files_open(false);
@@ -671,6 +695,7 @@ impl App {
             self.update_tray();
         }
         desktop::set_open_at_login(settings.open_at_login, self.options.dev);
+        self.sync_open_at_login_from_os();
         self.sync_settings_model();
     }
 
@@ -761,6 +786,10 @@ impl App {
             desktop::open_path(&PathBuf::from(path.as_str()));
         });
         on!(on_preview_theme, |app, index| app.apply_theme(index));
+        on!(on_prepare_settings, |app| {
+            app.sync_open_at_login_from_os();
+            app.sync_settings_model();
+        });
         on!(on_apply_settings, |app, model| app.apply_settings(&model));
         on!(on_new_files_viewed, |app| app.fill_new_files_dialog());
     }

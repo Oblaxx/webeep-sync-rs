@@ -4,7 +4,7 @@
 use std::path::Path;
 
 /// Bundle identifier, also used as the notification sender on macOS.
-pub const APP_ID: &str = "io.github.oblaxx.webeep-sync";
+pub const APP_ID: &str = "io.github.webeep-sync-rs";
 pub const APP_NAME: &str = "WeBeep Sync";
 
 /// Arguments the login item starts the app with (tray only, no window).
@@ -21,8 +21,12 @@ pub fn notify(title: &str, body: &str) {
             }
         });
     }
+    #[cfg(windows)]
+    ensure_windows_aumid();
     let mut notification = notify_rust::Notification::new();
     notification.summary(title).body(body).appname(APP_NAME);
+    #[cfg(windows)]
+    notification.app_id(APP_ID);
     #[cfg(target_os = "linux")]
     notification.icon("webeep-sync");
     if let Err(error) = notification.show() {
@@ -30,26 +34,75 @@ pub fn notify(title: &str, body: &str) {
     }
 }
 
+/// Registers our per-user `AppUserModelId` on Windows so toast notifications display
+/// "WeBeep Sync" and our icon instead of falling back to Windows PowerShell.
+#[cfg(windows)]
+fn ensure_windows_aumid() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        let icon_path = crate::app_dirs::data_dir().join("app-icon.png");
+        if !icon_path.exists() {
+            if let Some(parent) = icon_path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = std::fs::write(
+                &icon_path,
+                include_bytes!("../../../packaging/icons/icon-256x256.png"),
+            );
+        }
+        let key_path = format!(r"SOFTWARE\Classes\AppUserModelId\{APP_ID}");
+        match windows_registry::CURRENT_USER.create(&key_path) {
+            Ok(key) => {
+                let _ = key.set_string("DisplayName", APP_NAME);
+                let _ = key.set_string("IconBackgroundColor", "0");
+                if icon_path.exists() {
+                    let _ = key.set_string("IconUri", icon_path.to_string_lossy());
+                }
+            }
+            Err(error) => {
+                tracing::warn!(%error, "cannot register Windows notification AppUserModelId");
+            }
+        }
+    });
+}
+
+fn build_auto_launch(dev: bool) -> Option<auto_launch::AutoLaunch> {
+    if dev || cfg!(target_os = "linux") {
+        return None;
+    }
+    let path = launch_path()?;
+    // AppleScript login items on macOS only accept `--hidden` / `--minimized`.
+    let args: &[&str] = if cfg!(target_os = "macos") {
+        &["--hidden"]
+    } else {
+        &[TRAY_ONLY_FLAG]
+    };
+    auto_launch::AutoLaunchBuilder::new()
+        .set_app_name(APP_NAME)
+        .set_app_path(&path)
+        .set_args(args)
+        .set_macos_launch_mode(auto_launch::MacOSLaunchMode::AppleScript)
+        .set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser)
+        .build()
+        .inspect_err(|error| tracing::warn!(%error, "launch at login unavailable"))
+        .ok()
+}
+
+/// Queries the OS for whether launch at login is currently enabled (Windows Task Manager's
+/// `StartupApproved` override, or macOS System Settings Login Items). Returns `None` on
+/// Linux, in `--dev`, or on error.
+pub fn is_open_at_login(dev: bool) -> Option<bool> {
+    let auto = build_auto_launch(dev)?;
+    auto.is_enabled()
+        .inspect_err(|error| tracing::warn!(%error, "cannot read launch at login state"))
+        .ok()
+}
+
 /// Registers or removes the login item. A no-op on Linux and in `--dev`, as in the
 /// original.
 pub fn set_open_at_login(enabled: bool, dev: bool) {
-    if dev || cfg!(target_os = "linux") {
+    let Some(auto) = build_auto_launch(dev) else {
         return;
-    }
-    let Some(path) = launch_path() else { return };
-    let auto = auto_launch::AutoLaunchBuilder::new()
-        .set_app_name(APP_NAME)
-        .set_app_path(&path)
-        .set_args(&[TRAY_ONLY_FLAG])
-        .set_macos_launch_mode(auto_launch::MacOSLaunchMode::LaunchAgent)
-        .set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser)
-        .build();
-    let auto = match auto {
-        Ok(auto) => auto,
-        Err(error) => {
-            tracing::warn!(%error, "launch at login unavailable");
-            return;
-        }
     };
     let current = auto.is_enabled().unwrap_or(false);
     if current == enabled {
@@ -67,10 +120,29 @@ pub fn set_open_at_login(enabled: bool, dev: bool) {
     }
 }
 
-/// The executable the login item should start.
+/// The executable (or `.app` bundle on macOS) the login item should start.
 fn launch_path() -> Option<String> {
     let exe = std::env::current_exe().ok()?;
+    #[cfg(target_os = "macos")]
+    if let Some(bundle) = macos_bundle_path(&exe) {
+        return Some(bundle.to_string_lossy().into_owned());
+    }
     Some(exe.to_string_lossy().into_owned())
+}
+
+/// Resolves `<bundle>.app` from `<bundle>.app/Contents/MacOS/<bin>`.
+#[cfg(any(target_os = "macos", test))]
+fn macos_bundle_path(exe: &Path) -> Option<&Path> {
+    let macos_dir = exe.parent()?;
+    if macos_dir.file_name()?.to_str()? != "MacOS" {
+        return None;
+    }
+    let contents_dir = macos_dir.parent()?;
+    if contents_dir.file_name()?.to_str()? != "Contents" {
+        return None;
+    }
+    let bundle = contents_dir.parent()?;
+    (bundle.extension()?.to_str()? == "app").then_some(bundle)
 }
 
 /// Keeps the system from sleeping while a sync runs (`powerSaveBlocker`
@@ -135,3 +207,21 @@ pub fn set_dock_visible(visible: bool) {
 
 #[cfg(not(target_os = "macos"))]
 pub fn set_dock_visible(_visible: bool) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_macos_app_bundle_from_executable() {
+        let exe = Path::new("/Applications/WeBeep Sync.app/Contents/MacOS/webeep-sync");
+        assert_eq!(
+            macos_bundle_path(exe),
+            Some(Path::new("/Applications/WeBeep Sync.app"))
+        );
+        assert_eq!(
+            macos_bundle_path(Path::new("/usr/local/bin/webeep-sync")),
+            None
+        );
+    }
+}

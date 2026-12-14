@@ -1,0 +1,13 @@
+<svg width="512" height="128" viewBox="0 0 512 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="4" width="504" height="120" rx="24" fill="#212121" stroke="#424242" stroke-width="2"/>
+  <g transform="translate(36, 20) scale(0.086)">
+    <rect x="102" y="102" width="820" height="820" rx="150" fill="#FAFAFA"/>
+    <circle cx="512" cy="512" r="288" fill="#00B896"/>
+    <path d="M681.938 540.102V511.801C681.938 418.035 605.733 342 511.748 342C459.955 341.936 410.957 365.488 378.655 405.973M342.062 483.85V512.152C342.062 606.022 418.229 682 512.252 682C563.883 681.925 612.729 658.577 645.213 618.445" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M299.263 512L341.05 470.212L384.737 512M724.737 512L682.95 553.788L639.263 512" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="148" y="66" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.5">WeBeep Sync</text>
+  <rect x="148" y="78" width="66" height="24" rx="12" fill="#424242"/>
+  <text x="181" y="94" fill="#EEEEEE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">Rust</text>
+  <text x="226" y="94" fill="#BDBDBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">Client nativo per WeBeep</text>
+</svg>

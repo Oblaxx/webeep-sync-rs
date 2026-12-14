@@ -1,0 +1,33 @@
+name: Build macOS (Intel x86_64)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      MACOS_IDENTITY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: macOS Intel (x86_64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      # Set MACOS_IDENTITY (and import the certificate) to sign for distribution;
+      # without it the app is ad-hoc signed.
+      - name: Build macOS Intel app and DMG
+        run: packaging/macos/build-app.sh --target x86_64-apple-darwin
+        env:
+          MACOS_IDENTITY: ${{ secrets.MACOS_IDENTITY }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-intel
+          path: target/macos/WeBeep.Sync.macOS-x64.dmg
+          if-no-files-found: error

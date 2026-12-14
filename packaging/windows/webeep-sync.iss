@@ -1,7 +1,7 @@
 ; Inno Setup script for WeBeep Sync (per-user install, no admin rights).
-; Build: packaging\windows\build.ps1  (or: iscc /DAppVersion=2.0.0 packaging\windows\webeep-sync.iss)
+; Build: packaging\windows\build.ps1  (or: iscc /DAppVersion=1.0.0 packaging\windows\webeep-sync.iss)
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "1.0.0"
 #endif
 
 [Setup]
@@ -37,7 +37,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall skipifsourcedoesntexist
 
 [Icons]
-Name: "{group}\WeBeep Sync"; Filename: "{app}\webeep-sync.exe"
+Name: "{group}\WeBeep Sync"; Filename: "{app}\webeep-sync.exe"; AppUserModelID: "io.github.webeep-sync-rs"
 Name: "{userdesktop}\WeBeep Sync"; Filename: "{app}\webeep-sync.exe"; Tasks: desktopicon
 
 [Tasks]
