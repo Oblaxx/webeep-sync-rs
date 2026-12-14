@@ -1,0 +1,30 @@
+name: Build Windows (10+ x64)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows 10+ (x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Inno Setup 6
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer and portable bundle
+        run: pwsh packaging/windows/build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: |
+            target/windows/WeBeep.Sync.Windows.Setup.zip
+            target/windows/WeBeep-Sync-Windows-x86_64-portable.zip
+          if-no-files-found: error

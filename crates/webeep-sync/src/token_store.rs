@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use webeep_core::TokenStore;
 
-const SERVICE: &str = "io.github.oblaxx.webeep-sync";
+const SERVICE: &str = "io.github.webeep-sync-rs";
 const ACCOUNT: &str = "moodle-token";
 
 /// `WEBEEP_SYNC_TOKEN_STORE=file` skips the credential store and keeps the token in the
@@ -117,7 +117,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = KeyringTokenStore {
             fallback: dir.path().join("token-fallback"),
-            service: "io.github.oblaxx.webeep-sync.test",
+            service: "io.github.webeep-sync-rs.test",
             use_keyring: true,
         };
         store.delete();

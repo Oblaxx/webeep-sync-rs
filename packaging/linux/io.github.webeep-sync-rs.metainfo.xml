@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.oblaxx.webeep-sync</id>
+  <id>io.github.webeep-sync-rs</id>
   <name>WeBeep Sync</name>
   <summary>Keep your WeBeep files synced</summary>
   <metadata_license>CC0-1.0</metadata_license>

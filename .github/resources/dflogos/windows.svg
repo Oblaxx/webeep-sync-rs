@@ -1,0 +1,15 @@
+<svg width="168" height="54" viewBox="0 0 168 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="winGrad" x1="16" y1="17" x2="37" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4CC2FF"/>
+      <stop offset="100%" stop-color="#0078D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="166" height="52" rx="10" fill="#212121" stroke="#424242" stroke-width="1.5"/>
+  <rect x="16" y="17" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
+  <rect x="27.5" y="17" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
+  <rect x="16" y="28.5" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
+  <rect x="27.5" y="28.5" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
+  <text x="48" y="24" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Windows</text>
+  <text x="48" y="40" fill="#BDBDBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">10+ Setup · .zip</text>
+</svg>

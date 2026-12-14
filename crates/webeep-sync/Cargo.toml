@@ -21,7 +21,7 @@ tracing.workspace = true
 serde_json.workspace = true
 indexmap.workspace = true
 url.workspace = true
-slint = "1.19"
+slint = { version = "1.19", default-features = false, features = ["std", "backend-default", "renderer-software", "accessibility", "compat-1-2", "system-tray"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 directories = "6"
 sys-locale = "0.3"
@@ -47,6 +47,9 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
 
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+
 [dev-dependencies]
 tempfile = "3"
 
@@ -67,7 +70,7 @@ extended-description = "Keeps the files of your WeBeep (Politecnico di Milano Mo
 assets = [
     ["target/release/webeep-sync", "usr/bin/", "755"],
     ["../../packaging/linux/webeep-sync.desktop", "usr/share/applications/", "644"],
-    ["../../packaging/linux/io.github.oblaxx.webeep-sync.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/linux/io.github.webeep-sync-rs.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../packaging/icons/icon-256x256.png", "usr/share/icons/hicolor/256x256/apps/webeep-sync.png", "644"],
     ["../../packaging/icons/icon-128x128.png", "usr/share/icons/hicolor/128x128/apps/webeep-sync.png", "644"],
     ["../../packaging/icons/icon-64x64.png", "usr/share/icons/hicolor/64x64/apps/webeep-sync.png", "644"],
@@ -80,7 +83,7 @@ summary = "Keep your WeBeep files synced"
 assets = [
     { source = "target/release/webeep-sync", dest = "/usr/bin/webeep-sync", mode = "755" },
     { source = "../../packaging/linux/webeep-sync.desktop", dest = "/usr/share/applications/webeep-sync.desktop", mode = "644" },
-    { source = "../../packaging/linux/io.github.oblaxx.webeep-sync.metainfo.xml", dest = "/usr/share/metainfo/io.github.oblaxx.webeep-sync.metainfo.xml", mode = "644" },
+    { source = "../../packaging/linux/io.github.webeep-sync-rs.metainfo.xml", dest = "/usr/share/metainfo/io.github.webeep-sync-rs.metainfo.xml", mode = "644" },
     { source = "../../packaging/icons/icon-256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/webeep-sync.png", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
