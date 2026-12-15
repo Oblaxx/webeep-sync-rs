@@ -25,6 +25,6 @@ jobs:
         with:
           name: windows-x64
           path: |
-            target/windows/WeBeep.Sync.Windows.Setup.zip
+            target/windows/WeBeep.Sync.Windows.Setup.exe
             target/windows/WeBeep-Sync-Windows-x86_64-portable.zip
           if-no-files-found: error

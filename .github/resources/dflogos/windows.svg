@@ -11,5 +11,5 @@
   <rect x="16" y="28.5" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
   <rect x="27.5" y="28.5" width="9.5" height="9.5" rx="1" fill="url(#winGrad)"/>
   <text x="48" y="24" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Windows</text>
-  <text x="48" y="40" fill="#BDBDBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">10+ Setup · .zip</text>
+  <text x="48" y="40" fill="#BDBDBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">10+ Setup · .exe</text>
 </svg>

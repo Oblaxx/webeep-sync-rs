@@ -5,21 +5,11 @@
 <br />
 
 <div align="center">
-    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.macOS-x64.dmg">
-        <img src="./.github/resources/dflogos/macOS-intel.svg" alt="Download per macOS Intel" />
-    </a>
-    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.macOS-arm64.dmg">
-        <img src="./.github/resources/dflogos/macOS-m1.svg" alt="Download per macOS Apple Silicon" />
-    </a>
-    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.Windows.Setup.zip">
-        <img src="./.github/resources/dflogos/windows.svg" alt="Download per Windows" />
-    </a>
-    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/webeep-sync-debian.deb">
-        <img src="./.github/resources/dflogos/debian.svg" alt="Download per Debian / Ubuntu" />
-    </a>
-    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/webeep-sync-redhat.rpm">
-        <img src="./.github/resources/dflogos/redhat.svg" alt="Download per Fedora / RHEL" />
-    </a>
+    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.macOS-x64.dmg"><img src="./.github/resources/dflogos/macOS-intel.svg" alt="Download per macOS Intel" /></a>
+    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.macOS-arm64.dmg"><img src="./.github/resources/dflogos/macOS-m1.svg" alt="Download per macOS Apple Silicon" /></a>
+    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/WeBeep.Sync.Windows.Setup.exe"><img src="./.github/resources/dflogos/windows.svg" alt="Download per Windows" /></a>
+    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/webeep-sync-debian.deb"><img src="./.github/resources/dflogos/debian.svg" alt="Download per Debian / Ubuntu" /></a>
+    <a href="https://github.com/Oblaxx/webeep-sync-rs/releases/latest/download/webeep-sync-redhat.rpm"><img src="./.github/resources/dflogos/redhat.svg" alt="Download per Fedora / RHEL" /></a>
 </div>
 
 <p align="center">

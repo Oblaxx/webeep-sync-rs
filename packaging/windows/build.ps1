@@ -47,8 +47,7 @@ if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 & $iscc "/DAppVersion=$version" "packaging\windows\webeep-sync.iss"
 if ($LASTEXITCODE -ne 0) { throw "installer build failed" }
 
-# Zip like the original release asset (WeBeep.Sync.Windows.Setup.zip) + portable archive
+# Create portable zip archive alongside the setup executable
 New-Item -ItemType Directory -Force target\windows | Out-Null
-Compress-Archive -Force -Path "target\windows\WeBeep Sync Windows Setup.exe" -DestinationPath "target\windows\WeBeep.Sync.Windows.Setup.zip"
 Compress-Archive -Force -Path "target\release\webeep-sync.exe","LICENSE" -DestinationPath "target\windows\WeBeep-Sync-Windows-x86_64-portable.zip"
-Write-Host "built target\windows\WeBeep Sync Windows Setup.exe and portable zip ($version)"
+Write-Host "built target\windows\WeBeep.Sync.Windows.Setup.exe and portable zip ($version)"
