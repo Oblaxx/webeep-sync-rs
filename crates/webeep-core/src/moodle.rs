@@ -17,6 +17,8 @@ use crate::util::course_default_name;
 pub const WEBEEP_BASE_URL: &str = "https://webeep.polimi.it";
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+/// Largest picture of a forum post that is downloaded.
+const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 const RETRY_DELAY: Duration = Duration::from_secs(2);
 
 /// What to do when a call cannot reach the server.
@@ -144,6 +146,8 @@ impl MoodleClient {
         let http = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
             .user_agent(concat!("WeBeepSync/", env!("CARGO_PKG_VERSION")))
+            // a redirect must not carry a URL with the token to another site
+            .referer(false)
             .build()
             .expect("TLS backend initializes");
         Self {
@@ -458,6 +462,49 @@ impl MoodleClient {
                 self.cached_notifications()
             }
         }
+    }
+
+    /// Downloads a picture of a forum post, or `None` when it cannot be had.
+    ///
+    /// The token is only added to file URLs of the WeBeep server itself.
+    pub async fn fetch_image(&self, url: &str) -> Option<Vec<u8>> {
+        let mut url = url::Url::parse(url).ok()?;
+        if !matches!(url.scheme(), "http" | "https") {
+            return None;
+        }
+        let own_server =
+            url::Url::parse(&self.endpoint).is_ok_and(|server| server.origin() == url.origin());
+        if own_server {
+            // `pluginfile.php` wants a browser session; its web-service twin takes the token
+            if !url.path().contains("/webservice/pluginfile.php/") {
+                let path =
+                    url.path()
+                        .replacen("/pluginfile.php/", "/webservice/pluginfile.php/", 1);
+                url.set_path(&path);
+            }
+            if url.path().contains("/webservice/pluginfile.php/") {
+                let token = self.login.token()?;
+                url.query_pairs_mut().append_pair("token", &token);
+            }
+        }
+
+        let download = async {
+            let mut response = self.http.get(url).send().await?.error_for_status()?;
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.chunk().await? {
+                if bytes.len() + chunk.len() > MAX_IMAGE_BYTES {
+                    return Ok(None);
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            Ok::<_, reqwest::Error>(Some(bytes))
+        };
+        download
+            .await
+            // the URL may hold the token: keep it out of the log
+            .inspect_err(|error| tracing::debug!(status = ?error.status(), "image not loaded"))
+            .ok()
+            .flatten()
     }
 
     /// Marks one notification as read: the cache first (so it shows as read even offline),

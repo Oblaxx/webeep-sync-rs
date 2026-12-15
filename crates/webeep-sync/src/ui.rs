@@ -5,12 +5,16 @@
 //! the React views kept.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
+use slint::{
+    ComponentHandle as _, Model as _, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString,
+    VecModel,
+};
 use webeep_core::i18n::{Language, Namespace, Translator};
 use webeep_core::moodle::OnNetworkError;
 use webeep_core::store::ThemeSource;
@@ -20,12 +24,20 @@ use webeep_core::util::{
 use webeep_core::{Core, CoreEvent, Course, MoodleNotification, NewFilesList, notify};
 
 use crate::desktop;
+use crate::post_text::{self, Block};
 use crate::tray::{TrayAction, TrayHandle, TrayLabels};
 use crate::view::{self, FilesSource, Panel, SyncView};
 use crate::{
     Actions, CourseItem, FileProgressItem, MainWindow, NewFileGroup, NewFileItem, NotificationItem,
-    SettingsModel, State, T,
+    PostBlock, SettingsModel, State, T,
 };
+
+/// The rendered blocks of one message. A refreshed list reuses them, so an open dialog
+/// keeps receiving its pictures.
+struct Body {
+    html: String,
+    blocks: Rc<VecModel<PostBlock>>,
+}
 
 /// Options decided at launch.
 #[derive(Debug, Clone)]
@@ -50,6 +62,7 @@ pub struct App {
     clock_timer: slint::Timer,
     visible: Cell<bool>,
     files_source: Cell<FilesSource>,
+    bodies: RefCell<HashMap<i64, Body>>,
 }
 
 impl std::fmt::Debug for App {
@@ -81,6 +94,11 @@ pub fn request_show() {
     let _ = slint::invoke_from_event_loop(|| with_app(|app| app.show_window()));
 }
 
+/// Asks the UI thread to show one message (a click on its desktop notification).
+pub fn request_open_notification(id: i64) {
+    let _ = slint::invoke_from_event_loop(move || with_app(|app| app.open_notification(id)));
+}
+
 impl App {
     /// Builds the window, wires every callback and starts the background tasks.
     pub fn start(
@@ -102,6 +120,7 @@ impl App {
             clock_timer: slint::Timer::default(),
             visible: Cell::new(false),
             files_source: Cell::new(FilesSource::LastSync),
+            bodies: RefCell::new(HashMap::new()),
         });
         APP.with(|slot| *slot.borrow_mut() = Some(Rc::clone(&app)));
         app.wire_callbacks();
@@ -366,13 +385,17 @@ impl App {
         }
     }
 
-    fn on_notifications(&self, list: &[MoodleNotification]) {
+    /// Fills the message list.
+    pub fn set_notifications(&self, list: &[MoodleNotification]) {
+        self.bodies
+            .borrow_mut()
+            .retain(|id, _| list.iter().any(|n| n.id == *id));
         let items: Vec<NotificationItem> = list
             .iter()
             .map(|n| NotificationItem {
                 id: n.id.to_string().into(),
                 title: n.title.clone().into(),
-                body: view::html_to_text(&n.htmlbody).into(),
+                body: self.body(n),
                 date: view::format_timestamp(n.timecreated).into(),
                 url: n.url.clone().into(),
                 read: n.read,
@@ -382,6 +405,91 @@ impl App {
         let state = self.window.global::<State>();
         state.set_notifications(ModelRc::new(VecModel::from(items)));
         state.set_unread(i32::try_from(unread).unwrap_or(i32::MAX));
+    }
+
+    fn body(&self, notification: &MoodleNotification) -> ModelRc<PostBlock> {
+        let mut bodies = self.bodies.borrow_mut();
+        let html = &notification.htmlbody;
+        let body = bodies
+            .entry(notification.id)
+            .and_modify(|body| {
+                if body.html != *html {
+                    *body = render_body(html);
+                }
+            })
+            .or_insert_with(|| render_body(html));
+        ModelRc::from(Rc::clone(&body.blocks))
+    }
+
+    /// Downloads the pictures of an opened message; until then each is shown as a link.
+    fn load_images(&self, id: i64) {
+        let bodies = self.bodies.borrow();
+        let Some(body) = bodies.get(&id) else {
+            return;
+        };
+        for block in body.blocks.iter() {
+            if block.source.is_empty() || block.loaded {
+                continue;
+            }
+            let moodle = Arc::clone(&self.core.moodle);
+            let source = block.source.to_string();
+            self.rt.spawn(async move {
+                let Some(bytes) = moodle.fetch_image(&source).await else {
+                    return;
+                };
+                let decoded = tokio::task::spawn_blocking(move || decode_image(&bytes)).await;
+                let Ok(Some(pixels)) = decoded else {
+                    return;
+                };
+                let _ = slint::invoke_from_event_loop(move || {
+                    with_app(|app| app.show_image(id, &source, &pixels));
+                });
+            });
+        }
+    }
+
+    fn show_image(&self, id: i64, source: &str, pixels: &SharedPixelBuffer<Rgba8Pixel>) {
+        let bodies = self.bodies.borrow();
+        let Some(body) = bodies.get(&id) else {
+            return;
+        };
+        for (row, mut block) in body.blocks.iter().enumerate() {
+            if block.source == source {
+                block.image = slint::Image::from_rgba8(pixels.clone());
+                block.loaded = true;
+                body.blocks.set_row_data(row, block);
+            }
+        }
+    }
+
+    /// Brings the window forward with one message open.
+    fn open_notification(&self, id: i64) {
+        if self.visible.get() {
+            // showing a window again is the portable way to bring it to the front
+            let window = self.window.window();
+            let (position, maximized) = (window.position(), window.is_maximized());
+            window.set_minimized(false);
+            if let Err(error) = window.hide() {
+                tracing::debug!(%error, "cannot raise the window");
+            }
+            self.show_window();
+            window.set_position(position);
+            window.set_maximized(maximized);
+        } else {
+            self.show_window();
+        }
+        self.window.set_settings_open(false);
+        self.window.set_new_files_open(false);
+        self.window.set_notifications_open(true);
+        let id_text = SharedString::from(id.to_string());
+        let model = self.window.global::<State>().get_notifications();
+        if let Some(item) = model.iter().find(|n| n.id == id_text) {
+            self.window.invoke_show_notification(item);
+        }
+    }
+
+    fn on_notifications(&self, list: &[MoodleNotification]) {
+        self.set_notifications(list);
 
         let fresh = self
             .core
@@ -394,7 +502,8 @@ impl App {
                 .translator()
                 .t(Namespace::Notifications, "newMessage.notificationTitle");
             for n in fresh {
-                desktop::notify(&title, &n.title);
+                let id = n.id;
+                desktop::notify_clickable(&title, &n.title, move || request_open_notification(id));
             }
         }
     }
@@ -772,6 +881,11 @@ impl App {
             app.rt
                 .spawn(async move { moodle.mark_all_notifications_read().await });
         });
+        on!(on_load_images, |app, id| {
+            if let Ok(id) = id.parse::<i64>() {
+                app.load_images(id);
+            }
+        });
         on!(on_refresh_notifications, |app| {
             let moodle = Arc::clone(&app.core.moodle);
             app.rt
@@ -799,6 +913,45 @@ impl App {
     pub fn window(&self) -> &MainWindow {
         &self.window
     }
+}
+
+fn render_body(html: &str) -> Body {
+    let blocks: Vec<PostBlock> = post_text::post_blocks(html)
+        .into_iter()
+        .map(|block| match block {
+            Block::Text { markdown, plain } => PostBlock {
+                text: post_text::styled(&markdown, &plain),
+                ..PostBlock::default()
+            },
+            Block::Image { source, alt, link } => PostBlock {
+                url: link.unwrap_or_else(|| source.clone()).into(),
+                source: source.into(),
+                alt: alt.into(),
+                ..PostBlock::default()
+            },
+        })
+        .collect();
+    Body {
+        html: html.to_owned(),
+        blocks: Rc::new(VecModel::from(blocks)),
+    }
+}
+
+/// Decodes a downloaded picture, refusing absurdly large ones.
+fn decode_image(bytes: &[u8]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    reader.limits(limits);
+    let picture = reader.decode().ok()?.into_rgba8();
+    Some(SharedPixelBuffer::clone_from_slice(
+        picture.as_raw(),
+        picture.width(),
+        picture.height(),
+    ))
 }
 
 fn theme_index(theme: ThemeSource) -> i32 {

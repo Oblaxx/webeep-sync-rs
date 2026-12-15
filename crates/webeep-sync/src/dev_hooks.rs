@@ -2,7 +2,8 @@
 //! WeBeep account. Inert unless the variables are set.
 //!
 //! - `WEBEEP_SYNC_DEMO=main|progress|settings|notifications|newfiles|dark` fills the window
-//!   with sample data and opens the named view.
+//!   with sample data and opens the named view. `notification` opens a message, whose
+//!   HTML can come from the file named by `WEBEEP_SYNC_DEMO_HTML`.
 //! - `WEBEEP_SYNC_SCREENSHOT=<file.png>` renders the window to a PNG and quits, after
 //!   `WEBEEP_SYNC_SCREENSHOT_DELAY_MS` (default 1500).
 
@@ -10,9 +11,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use slint::{ComponentHandle as _, ModelRc, VecModel};
+use webeep_core::MoodleNotification;
 
 use crate::ui::App;
-use crate::{CourseItem, FileProgressItem, NewFileGroup, NewFileItem, NotificationItem, State};
+use crate::{CourseItem, FileProgressItem, NewFileGroup, NewFileItem, State};
 
 pub fn install(app: &Rc<App>) {
     if let Ok(demo) = std::env::var("WEBEEP_SYNC_DEMO") {
@@ -94,25 +96,38 @@ fn demo_data(app: &App, demo: &str) {
         })
         .collect();
     state.set_courses(ModelRc::new(VecModel::from(items)));
-    state.set_unread(1);
-    state.set_notifications(ModelRc::new(VecModel::from(vec![
-        NotificationItem {
-            id: "1".into(),
-            title: "Analisi I: esercitazione di venerdì spostata".into(),
-            body: "Ciao a tutti,\nl'esercitazione di venerdì è spostata alle 14:15 in aula 3.1.\n\nBuono studio!".into(),
-            date: "14/12/2026, 10:42".into(),
-            url: "https://webeep.polimi.it/mod/forum/discuss.php?d=1".into(),
-            read: false,
-        },
-        NotificationItem {
-            id: "2".into(),
-            title: "Fisica: caricati i risultati della prova in itinere".into(),
-            body: "I risultati sono disponibili.".into(),
-            date: "12/12/2026, 18:03".into(),
-            url: String::new().into(),
-            read: true,
-        },
-    ])));
+    let sample = std::env::var("WEBEEP_SYNC_DEMO_HTML")
+        .ok()
+        .and_then(|file| std::fs::read_to_string(file).ok())
+        .unwrap_or_else(|| {
+            "<p>Ciao a tutti,</p><p>l'esercitazione di <b>venerdì</b> è spostata alle 14:15 \
+             in <a href=\"https://webeep.polimi.it\">aula 3.1</a>.</p><p>Buono studio!</p>"
+                .to_owned()
+        });
+    let notification = |id, title: &str, htmlbody: String, read| MoodleNotification {
+        id,
+        title: title.into(),
+        htmlbody,
+        timecreated: 1_797_241_320,
+        read,
+        url: "https://webeep.polimi.it/mod/forum/discuss.php?d=1".into(),
+        courseid: None,
+    };
+    app.set_notifications(&[
+        // read, so that opening it in a demo calls nothing
+        notification(
+            1,
+            "Analisi I: esercitazione di venerdì spostata",
+            sample,
+            true,
+        ),
+        notification(
+            2,
+            "Fisica: caricati i risultati della prova in itinere",
+            "I risultati sono disponibili.".into(),
+            false,
+        ),
+    ]);
 
     match demo {
         "progress" => {
@@ -167,8 +182,9 @@ fn demo_data(app: &App, demo: &str) {
         "settings" => window.set_settings_open(true),
         "notifications" => window.set_notifications_open(true),
         "notification" => {
-            window.set_open_notification(state.get_notifications().row_data(0).unwrap_or_default());
-            window.set_notification_open(true);
+            window.invoke_show_notification(
+                state.get_notifications().row_data(0).unwrap_or_default(),
+            );
         }
         "dark" => window.invoke_apply_theme(2),
         _ => {

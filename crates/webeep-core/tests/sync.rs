@@ -422,3 +422,34 @@ async fn rename_course_moves_the_folder() {
         "Analisi 1"
     );
 }
+
+#[tokio::test]
+async fn post_images_get_the_token_only_from_webeep() {
+    let h = Harness::new(Some("TOKEN"), None).await;
+    let other = MockServer::start().await;
+    for server in [&h.server, &other] {
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(b"picture".to_vec()))
+            .mount(server)
+            .await;
+    }
+
+    for url in [
+        format!("{}/pluginfile.php/1/a.png", h.server.uri()),
+        format!("{}/pluginfile.php/1/a.png", other.uri()),
+    ] {
+        assert_eq!(
+            h.core.moodle.fetch_image(&url).await.as_deref(),
+            Some(b"picture".as_slice())
+        );
+    }
+    assert_eq!(h.core.moodle.fetch_image("file:///etc/passwd").await, None);
+
+    let requested = |requests: Vec<wiremock::Request>| requests[0].url.clone();
+    let own = requested(h.server.received_requests().await.unwrap());
+    assert_eq!(own.path(), "/webservice/pluginfile.php/1/a.png");
+    assert_eq!(own.query(), Some("token=TOKEN"));
+    let foreign = requested(other.received_requests().await.unwrap());
+    assert_eq!(foreign.path(), "/pluginfile.php/1/a.png");
+    assert_eq!(foreign.query(), None);
+}

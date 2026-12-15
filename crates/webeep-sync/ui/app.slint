@@ -17,10 +17,20 @@ export struct FileProgressItem {
     progress: float,
 }
 
+// A piece of a message: styled text, or a picture when `source` is set.
+export struct PostBlock {
+    text: styled-text,
+    source: string,
+    url: string,
+    alt: string,
+    loaded: bool,
+    image: image,
+}
+
 export struct NotificationItem {
     id: string,
     title: string,
-    body: string,
+    body: [PostBlock],
     date: string,
     url: string,
     read: bool,
@@ -103,6 +113,7 @@ export global Actions {
     callback open-url(string);
     callback mark-read(string);
     callback mark-all-read();
+    callback load-images(string);
     callback refresh-notifications();
     callback reveal(string);
     callback open-file(string);
@@ -519,7 +530,7 @@ component NotificationsPanel inherits Rectangle {
         HorizontalLayout {
             padding-left: 8px;
             Text {
-                text: "WeBeep";
+                text: "Messaggi da WeBeep";
                 font-size: M3.title-medium;
                 font-weight: 600;
                 color: M3.on-surface;
@@ -808,25 +819,53 @@ component NotificationDialog inherits Dialog {
     in property <NotificationItem> item;
     title: item.title;
     dialog-width: 600px;
+    property <length> picture-width: self.width - 60px;
 
     Text { text: item.date; color: M3.on-surface-variant; font-size: M3.body-small; }
     ScrollView {
         vertical-stretch: 1;
-        height: max(48px, min(body-text.preferred-height + 24px, root.area-height - 260px));
-        body-text := VerticalLayout {
+        height: max(48px, min(post.preferred-height + 24px, root.area-height - 260px));
+        post := VerticalLayout {
+            alignment: start;
             padding-right: 12px;
-            Text {
-                text: item.body;
-                color: M3.on-surface;
-                font-size: M3.body-medium;
-                wrap: word-wrap;
+            spacing: 8px;
+            for block in item.body: VerticalLayout {
+                if block.source == "": StyledText {
+                    text: block.text;
+                    default-color: M3.on-surface;
+                    default-font-size: M3.body-medium;
+                    // the original's link green, darkened on the light surface
+                    link-color: M3.dark ? #30d896 : #00875a;
+                    selectable: true;
+                    link-clicked(link) => { Actions.open-url(link); }
+                }
+                if block.source != "" && !block.loaded: HorizontalLayout {
+                    alignment: start;
+                    LinkButton { text: block.alt; clicked => { Actions.open-url(block.url); } }
+                }
+                if block.source != "" && block.loaded: Rectangle {
+                    property <length> shown-width: min(root.picture-width, block.image.width * 1px);
+                    height: self.shown-width * block.image.height / max(1, block.image.width);
+                    Image {
+                        x: 0;
+                        width: parent.shown-width;
+                        height: parent.height;
+                        source: block.image;
+                        accessible-label: block.alt;
+                    }
+                    TouchArea {
+                        width: parent.shown-width;
+                        mouse-cursor: pointer;
+                        clicked => { Actions.open-url(block.url); }
+                    }
+                }
             }
         }
     }
     if item.url != "": HorizontalLayout {
         alignment: end;
         Button {
-            text: "WeBeep";
+            text: "Apri la notifica nel browser";
             icon: @image-url("icons/open-in-new.svg");
             colorize-icon: true;
             primary: true;
@@ -854,6 +893,15 @@ export component MainWindow inherits Window {
     // 0 follows the system, 1 light, 2 dark
     public function apply-theme(theme: int) {
         Palette.color-scheme = theme == 1 ? ColorScheme.light : theme == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    public function show-notification(item: NotificationItem) {
+        root.open-notification = item;
+        root.notification-open = true;
+        Actions.load-images(item.id);
+        if (!item.read) {
+            Actions.mark-read(item.id);
+        }
     }
 
     VerticalLayout {
@@ -906,12 +954,19 @@ export component MainWindow inherits Window {
         y: 16px + header.height + 4px;
         width: min(380px, parent.width - 48px);
         height: min(max(180px, State.notifications.length * 72px + 72px), 460px, parent.height - self.y - 16px);
-        open(item) => {
-            root.open-notification = item;
-            root.notification-open = true;
-            if (!item.read) {
-                Actions.mark-read(item.id);
+        open(item) => { root.show-notification(item); }
+    }
+    // Escape closes the list, and the message first when one is open
+    if root.notifications-open && !root.notification-open: FocusScope {
+        width: 0;
+        height: 0;
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.notifications-open = false;
+                return accept;
             }
+            return reject;
         }
     }
 
@@ -934,13 +989,23 @@ export component MainWindow inherits Window {
         }
     }
 
-    if root.notification-open: Scrim {
-        dismiss => { root.notification-open = false; }
-        NotificationDialog {
-            area-width: parent.width;
-            area-height: parent.height;
-            item: root.open-notification;
-            close => { root.notification-open = false; }
+    if root.notification-open: FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.notification-open = false;
+                return accept;
+            }
+            return reject;
+        }
+        Scrim {
+            dismiss => { root.notification-open = false; }
+            NotificationDialog {
+                area-width: parent.width;
+                area-height: parent.height;
+                item: root.open-notification;
+                close => { root.notification-open = false; }
+            }
         }
     }
 }

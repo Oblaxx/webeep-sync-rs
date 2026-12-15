@@ -1,8 +1,5 @@
 //! Pure view-model logic: what the sync panel shows, and text formatting for the UI.
 
-use std::sync::LazyLock;
-
-use regex::Regex;
 use webeep_core::download::Progress;
 use webeep_core::i18n::{Namespace, Translator};
 use webeep_core::util::{Elapsed, format_size};
@@ -214,49 +211,6 @@ pub fn course_color(index: usize) -> (u8, u8, u8) {
     (to(r), to(g), to(b))
 }
 
-static DROPPED_BLOCKS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?is)<(script|style|head)\b.*?</(script|style|head)\s*>").expect("static regex")
-});
-static LINE_BREAKS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|tr|blockquote)\s*>").expect("static regex")
-});
-static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>").expect("static regex"));
-static NUMERIC_ENTITY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"&#(x[0-9a-fA-F]+|[0-9]+);").expect("static regex"));
-static BLANK_LINES: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\n[ \t]*\n(\s*\n)+").expect("static regex"));
-
-/// Plain-text rendering of a forum-post notification body.
-#[must_use]
-pub fn html_to_text(html: &str) -> String {
-    let text = DROPPED_BLOCKS.replace_all(html, "");
-    let text = LINE_BREAKS.replace_all(&text, "\n");
-    let text = TAGS.replace_all(&text, "");
-    let text = NUMERIC_ENTITY.replace_all(&text, |caps: &regex::Captures<'_>| {
-        let code = &caps[1];
-        let value = code.strip_prefix(['x', 'X']).map_or_else(
-            || code.parse().ok(),
-            |hex| u32::from_str_radix(hex, 16).ok(),
-        );
-        value
-            .and_then(char::from_u32)
-            .map(String::from)
-            .unwrap_or_default()
-    });
-    let text = text
-        .replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&");
-    let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
-    BLANK_LINES
-        .replace_all(lines.join("\n").trim(), "\n\n")
-        .into_owned()
-}
-
 /// `14/12/2026, 11:30`, the it-IT short date-time the original showed.
 #[must_use]
 pub fn format_timestamp(seconds: i64) -> String {
@@ -392,12 +346,6 @@ mod tests {
         assert_eq!(course_color(0), (232, 48, 48)); // hsl(0, 80%, 55%)
         assert_eq!(course_color(3), (48, 232, 48)); // hsl(120, 80%, 55%)
         assert_eq!(course_color(9), (232, 48, 48)); // 360deg wraps to red
-    }
-
-    #[test]
-    fn notification_html_becomes_text() {
-        let html = r#"<div class="forum-post"><p>Ciao &amp; benvenuti<br/>riga 2</p><p>&#232; tutto &lt;ok&gt;</p><script>x()</script></div>"#;
-        assert_eq!(html_to_text(html), "Ciao & benvenuti\nriga 2\nè tutto <ok>");
     }
 
     #[test]

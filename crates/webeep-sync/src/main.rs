@@ -10,6 +10,7 @@ mod dev_hooks;
 mod instance;
 mod logging;
 mod login_window;
+mod post_text;
 mod token_store;
 mod tray;
 mod ui;

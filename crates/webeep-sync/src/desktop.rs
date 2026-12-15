@@ -10,8 +10,8 @@ pub const APP_NAME: &str = "WeBeep Sync";
 /// Arguments the login item starts the app with (tray only, no window).
 pub const TRAY_ONLY_FLAG: &str = "--tray-only";
 
-/// Shows a desktop notification. Failures are logged, never fatal.
-pub fn notify(title: &str, body: &str) {
+/// What has to be in place before the first notification.
+fn prepare_notifications() {
     #[cfg(target_os = "macos")]
     {
         static INIT: std::sync::Once = std::sync::Once::new();
@@ -23,6 +23,11 @@ pub fn notify(title: &str, body: &str) {
     }
     #[cfg(windows)]
     ensure_windows_aumid();
+}
+
+/// Shows a desktop notification. Failures are logged, never fatal.
+pub fn notify(title: &str, body: &str) {
+    prepare_notifications();
     let mut notification = notify_rust::Notification::new();
     notification.summary(title).body(body).appname(APP_NAME);
     #[cfg(windows)]
@@ -31,6 +36,77 @@ pub fn notify(title: &str, body: &str) {
     notification.icon("webeep-sync");
     if let Err(error) = notification.show() {
         tracing::warn!(%error, "cannot show notification");
+    }
+}
+
+/// Shows a notification and runs `on_click`, on some other thread, if it is clicked.
+pub fn notify_clickable(title: &str, body: &str, on_click: impl FnOnce() + Send + 'static) {
+    prepare_notifications();
+
+    #[cfg(windows)]
+    {
+        let mut on_click = Some(on_click);
+        let shown = tauri_winrt_notification::Toast::new(APP_ID)
+            .title(title)
+            .text1(body)
+            .on_activated(move |_| {
+                if let Some(on_click) = on_click.take() {
+                    on_click();
+                }
+                Ok(())
+            })
+            .show();
+        if let Err(error) = shown {
+            tracing::warn!(%error, "cannot show notification");
+        }
+    }
+
+    // macOS and Linux report the click to whoever waits for it, so a thread waits.
+    #[cfg(not(windows))]
+    {
+        let (title, body) = (title.to_owned(), body.to_owned());
+        let waiter = std::thread::Builder::new()
+            .name("notification".into())
+            .spawn(move || wait_for_click(&title, &body, on_click));
+        if let Err(error) = waiter {
+            tracing::warn!(%error, "cannot show notification");
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn wait_for_click(title: &str, body: &str, on_click: impl FnOnce()) {
+    use mac_notification_sys::{Notification, NotificationResponse};
+
+    let response = Notification::new()
+        .title(title)
+        .message(body)
+        .wait_for_click(true)
+        .send();
+    match response {
+        Ok(NotificationResponse::Click) => on_click(),
+        Ok(_) => {}
+        Err(error) => tracing::warn!(%error, "cannot show notification"),
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn wait_for_click(title: &str, body: &str, on_click: impl FnOnce()) {
+    let shown = notify_rust::Notification::new()
+        .summary(title)
+        .body(body)
+        .appname(APP_NAME)
+        .icon("webeep-sync")
+        // the action a click on the notification itself invokes
+        .action("default", "WeBeep")
+        .show();
+    match shown {
+        Ok(handle) => handle.wait_for_action(|action| {
+            if action == "default" {
+                on_click();
+            }
+        }),
+        Err(error) => tracing::warn!(%error, "cannot show notification"),
     }
 }
 
@@ -170,10 +246,10 @@ pub fn reveal_path(path: &Path) {
     }
 }
 
-/// Opens an http(s) link in the default browser; anything else is refused.
+/// Opens a web or mail link in the default application; anything else is refused.
 pub fn open_url(url: &str) {
     match url::Url::parse(url) {
-        Ok(parsed) if matches!(parsed.scheme(), "http" | "https") => {
+        Ok(parsed) if matches!(parsed.scheme(), "http" | "https" | "mailto") => {
             if let Err(error) = opener::open_browser(url) {
                 tracing::warn!(%error, "cannot open link");
             }

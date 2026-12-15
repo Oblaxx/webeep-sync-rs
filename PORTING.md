@@ -92,10 +92,13 @@ bundled browser.
    original failed to start.
 5. **Path traversal.** `..` segments coming from server data are dropped when building OS
    paths (`paths::to_os_relative`), so a file can never land outside the download folder.
-6. **Notification body.** It is rendered as plain text (tags stripped, entities decoded)
-   instead of sanitised HTML, and links open through the "WeBeep" button.
-7. **Notification click.** Clicking an OS notification doesn't focus the app (no
-   cross-platform click callback in `notify-rust`). The app is reachable from the tray.
+6. **Notification body.** There is no HTML view, so the post is shown as Slint styled text
+   and pictures (`post_text.rs`). What is kept from the original: only the forum post
+   without the author picture and the links under the message, clickable links, bold,
+   italic, underline, strikethrough, colours, lists and pictures. Tables become rows of
+   text, headings become bold, and black, white and grey text colours follow the theme.
+7. **Notification click.** A click on a message notification opens that message, as in the
+   original. A click on the "new files" notification doesn't focus the app.
 8. **Windows chrome.** Native window decorations replace the custom frameless headbar.
 9. **Tray icon on Windows/Linux** is the original `tray@2x.png`, same as macOS.
 

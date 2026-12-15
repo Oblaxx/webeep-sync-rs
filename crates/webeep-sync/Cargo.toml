@@ -32,23 +32,25 @@ opener = { version = "0.9", features = ["reveal"] }
 auto-launch = "0.6"
 keepawake = "0.6"
 tray-icon = "0.28"
-image = { version = "0.25", default-features = false, features = ["png"] }
-regex.workspace = true
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 # login window (system WebView: WKWebView / WebView2 / WebKitGTK)
 wry = "0.58"
 tao = "0.38"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+scraper = { version = "0.29.0", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSRunningApplication"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }
+mac-notification-sys = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6"
+tauri-winrt-notification = "0.7"
 
 [dev-dependencies]
 tempfile = "3"
